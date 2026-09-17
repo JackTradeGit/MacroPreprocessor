@@ -1,9 +1,12 @@
+// Developed in Processing 4.3.2 since I can't get Processing 4.5.4 working with CLI stuff...
+
 import java.util.UUID; // used for generation of unique local labels
 import java.util.Map; // used for handling of _TmpGlobalVars
 import java.util.Arrays;
 import java.io.File;
 import java.util.Comparator;
 import org.quark.jasmine.*; // used for complex expression evaluation (#eval)
+import drop.*; // used for file/folder drag and drop
 
 StringList _output;
 String _outputFile;
@@ -14,6 +17,7 @@ StringDict _Equates; // variables that are set once and can't be changed
 HashMap<String, String> _TmpGlobalVars; // ditto, but a way to easily save and restore global variables
 ArrayList<HashMap<String, String>> _TmpGlobalVarsArr; // ditto, but a way to easily save and restore global variables
 HashMap<String, StringList> Stacks; // hashmap of data stacks for use in complex preprocessing
+HashMap<String, Struct> Structs; // hashmap of user defined structs
 
 StringList processedFiles;
 boolean forceTest = false;
@@ -40,6 +44,8 @@ String CurrentLineOutput; // current working line for output
 StringList _switch_Args; // stack for switch arguments
 ArrayList<String[]> _while_Args; // stack for while loop arguments
 ArrayList<int[]> _begin_Args; // stack for .begin .again .while .repeat
+
+SDrop drop;
 
 //processing-java's directory must be added to PATH
 //--sketch refers to the directory, not the file
@@ -100,6 +106,11 @@ void setup(){
             _run = false;
           }
           break;
+        
+        //case "--output": // set output directory for generated files
+        //case "--outputFormat": // set outputBinaryFile (-> outputType) to a type [string, binary, etc.]
+        //case "--concatFiles": // set concatenateFiles to boolean true/false
+        //case "--hexNotUcode": // set hexNotUnicode to boolean true/false
         
         case "--var":
           arg = args[++i]; // get name=value
@@ -202,7 +213,11 @@ void setup(){
       _exit = false; // don't exit...
       _run = true; // ...and begin processing the file
     }else{
+      //selectInput(prompt, callback, file, callbackObject) // Dialog name, callback function, initial location?, ??
+      // , new File(sketchPath(), "/input/")
       selectInput("Select a file to preprocess:", "fileSelected"); // ...or enable selecting a file via the file browser
+      drop = new SDrop(this); // do we just do drag and drop instead?
+        // the Drop library as served by Processing wierdly has "Hello world two!" and "h" as debug outputs...
       _exit = false; // don't exit...
       _run = false; // ...and wait for file to be selected
     }
@@ -276,9 +291,9 @@ void startProcess(boolean addHeader){
 
 void fileSelected(File selection){
   if(selection == null){
-    println("Did not select file to process");
-    printHelp();
-    exit();
+    //println("Did not select file to process");
+    //printHelp();
+    //exit(); // don't exit, let drop take over...
   }else{
     PathReturn filename = splitFilepath(selection.getName());
     CurrentDirectory = filename;
@@ -288,6 +303,30 @@ void fileSelected(File selection){
     getNewFile(splitFilepath(selection.getParent()), filename);
     startProcess(true);
     exit();
+  }
+}
+
+void dropEvent(DropEvent theDropEvent){
+  if(theDropEvent.isFile()){
+    File myFile = theDropEvent.file();
+    if(myFile.isDirectory()){ // how do we handle being passed a directory? do we look for a "Main.asm" and use that?
+      //println(myFile.listFiles()); // list the directory, not recursive, with the File api. returns File[].
+
+      //println(theDropEvent.listFilesAsArray(myFile,true)); // list the directory recursively with listFilesAsArray. returns File[]
+      
+      //println(theDropEvent.listFilesAsArray(myFile,2)); // list the directory and control the depth of the search. returns File[]
+    }else if(myFile.isFile()){
+      PathReturn filename = splitFilepath(myFile.getName());
+      CurrentDirectory = filename;
+      println(" " + filename + " [" + filename.Reverse + "]");
+      _outputFile = new File(myFile.getParent(), filename.Name + ".obj").toString();
+      println("File Selected: Loading " + splitFilepath(myFile.getParent()), filename);
+      getNewFile(splitFilepath(myFile.getParent()), filename);
+      startProcess(true);
+      //exit();
+    }else{
+      println("How did you manage to drop a file that isn't a file!?");
+    }
   }
 }
 
