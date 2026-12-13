@@ -227,6 +227,12 @@ Token cleanEscape(String line, int index, boolean runFunction) throws Exception{
           case '[': // Ruby Range Syntax (e.g. [1..4] == [1,2,3,4])([1,2,10..13] == [1,2,10,11,12,13])([1..4,10..8] == [1,2,3,4,10,9,8])
             state = CleanEscapeState.RubyFirst; // look for first number or ..
             break;
+          case ' ': // a \ followed by a space can signal multiple ASM on one line that need to be separated
+            if(asmMultipleSplit){
+              outputLine(false); // will end up leaving a space at end of line in cases of " \ "
+              CurrentLineOutput = "";
+              break;
+            } // fall through to default if not true...
           default:
             token += hexNotUnicode(hex(c));
             break;

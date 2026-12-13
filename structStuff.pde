@@ -11,6 +11,7 @@ class Struct{
 }
 
 boolean checkStructs(String struct) throws Exception{
+  if(struct == null){ return false; }
   String[] subTokens = split(struct, '.'); // FDD.DSR
   if(subTokens != null && subTokens[0] != null){
     if(Structs.containsKey(subTokens[0])){

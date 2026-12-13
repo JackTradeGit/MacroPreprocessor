@@ -131,6 +131,9 @@ String parseFunction(String input) throws Exception{
       appendOutput("; " + stripStr(args[1].Name));
       return "";
     
+    case "throw": // throw an exception...
+      throw new Exception("Exception encountered in " + getFile().file + " @ " + getIndex() + ": " + args[1].Name);
+    
     case "backslash": // hacky way of being able to use backslash, 'cause otherwise cleanEscape() just outputs unicode...
       return "\\";
     

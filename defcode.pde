@@ -121,12 +121,12 @@ String[] splitVersion(String input){
     tmp[2] = split(tmp[2], "-")[0]; // 0-pr -> 0
   }
   
-  String[] out = new String[4];
-  for(int i = 0; i < out.length && i < tmp.length; i++){
-    out[i] = tmp[i];
-  }
+  //String[] out = new String[4];
+  //for(int i = 0; i < out.length && i < tmp.length; i++){
+  //  out[i] = tmp[i];
+  //}
   
-  return out;
+  return tmp;
 }
 
 boolean compareVersions(String version, String action, String first, String second) throws Exception{
@@ -169,8 +169,11 @@ boolean compareVersions(String version, String action, String first, String seco
       cond = false;
       break;
     }
+    logVerbose(Log.Minimum, Log.Function, Log.Console, "compareVersions: " + v1[i] + " : " + verArr[i]);
     cond &= v1[i].equals(verArr[i]); // _version == v1
   }
+  
+  logVerbose(Log.Minimum, Log.Function, Log.Console, "compareVersions: " + cond);
   
   switch(action){
     case "!=": // not same

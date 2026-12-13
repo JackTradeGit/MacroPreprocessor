@@ -10,6 +10,7 @@ import drop.*; // used for file/folder drag and drop
 
 StringList _output;
 String _outputFile;
+String _baseIncludePath; // used to set the base path for includes, absolute/relative includes can still be used too
 boolean _exit = false;
 boolean _run = false;
 StringDict _Vars; // variables that can be changed
@@ -18,6 +19,7 @@ HashMap<String, String> _TmpGlobalVars; // ditto, but a way to easily save and r
 ArrayList<HashMap<String, String>> _TmpGlobalVarsArr; // ditto, but a way to easily save and restore global variables
 HashMap<String, StringList> Stacks; // hashmap of data stacks for use in complex preprocessing
 HashMap<String, Struct> Structs; // hashmap of user defined structs
+HashMap<String, Enum> Enums; // hashmap of user defined enums
 
 StringList processedFiles;
 boolean forceTest = false;
@@ -32,6 +34,7 @@ boolean initEmptyStacks = false; // will an uninintialized stack be created on p
 boolean ignoreMacroRecreate = false; // will an overwritten macro output a warning?
 boolean outputBinaryFile = false; // Do we use saveStrings() or spit out a binary file?
 boolean hexNotUnicode = false; // do we output 0x??, or \\u{??} for escaped value?
+boolean asmMultipleSplit = false; // do we interpret "\ " as a need to newline multiple ASM? I.E. rhi \ pla \ ply \ plx \ txi \ tyx \ tay
 
 // integer directive variables
 int hyperVerboseOutput = 0; // will all the println's in the universe be printed? (-1 = all, 0 = none)
@@ -68,7 +71,7 @@ SDrop drop;
 
 String _program_name = "Macro Preprocessor";
 String _version_major = "5";
-String _version_minor = "9";
+String _version_minor = "10";
 String _version_patch;// = "2";
 String _version_preRelease; // = "1"
 String[] _version = {_version_major, _version_minor, _version_patch, _version_preRelease};
@@ -431,6 +434,7 @@ void initBuiltinVars(boolean overwrite){
   createVariable("__ignoreMacroRecreate", "false", overwrite);
   createVariable("__outputBinaryFile", "false", overwrite);
   createVariable("__hexNotUnicode", "false", overwrite);
+  createVariable("__asmMultipleSplit", "false", overwrite);
   
   // integer directive variables
   createVariable("__hyperVerboseOutput", "0", overwrite);
