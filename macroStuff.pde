@@ -149,7 +149,7 @@ class Macro{ // MacroFile combined class? plus a pun...
 void buildMacro() throws Exception{
   //println("<buildMacro>");
   //println(line_);
-  Token token = getNextToken(true);
+  Token token = getNextToken(true, false);
   int originLine = getIndex();
   String name = token.String;
   MacroArg[] args = getMacroArgs(CurrentLineInput, token.nextIndex);
@@ -162,7 +162,7 @@ void buildMacro() throws Exception{
     CurrentLineInput = getLine();
     //println(line);
     CurrentInputIndex = 0;
-    token = getNextToken(false);
+    token = getNextToken(false, false);
     
     switch(token.String){
       case ".endm":

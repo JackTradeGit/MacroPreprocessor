@@ -8,8 +8,8 @@ ParseState checkElseIf() throws Exception{
 }
 
 ParseState checkCase(ParseState state) throws Exception{
-  Token token = getNextToken(true);
-  if(checkIf(peekSwitchArg(), token.String, getNextToken(true).String, null, false)){
+  Token token = getNextToken(true, false);
+  if(checkIf(peekSwitchArg(), token.String, getNextToken(true, false).String, null, false)){
     return ParseState.Switch_Taken;
   }
   return state;
@@ -30,7 +30,7 @@ Worker popWorker(){
 }
 
 void doSwitch(int depth_) throws Exception{
-  pushSwitchArg(getNextToken(true).String);
+  pushSwitchArg(getNextToken(true, false).String);
   incIndex();
   processInput(depth_+1, ParseState.Switch_Look);
 }

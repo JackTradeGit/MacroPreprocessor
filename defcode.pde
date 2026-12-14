@@ -91,17 +91,15 @@ String checkBoolean(MacroArg a, MacroArg b, checkBooleanAction action){
   return output ? "true" : "false";
 }
 
-String answerToStr(String func, String name, Object answer){
-  if (answer instanceof Boolean) 
-    return str(((Boolean) answer).booleanValue());
-  else if (answer instanceof Integer)
-    return str(((Integer) answer).intValue());
-  else if (answer instanceof Float)
-    return str(((Float) answer).floatValue());
-  //else if (answer instanceof Double)
-    //return str(((Double) answer).doubleValue());
-  else
-    return "\\!{parseFunction." + func + ": " + name + " is of unknown type!}";
+String answerToStr(String func, String name, Answer answer){
+  return str(answer.toInteger());
+  //Object dumb = answer;
+  //if(dumb instanceof Boolean) 
+  //  return str(answer.toBoolean());
+  //else if(dumb instanceof Integer || dumb instanceof Float || dumb instanceof Double || dumb instanceof Long)
+  //  return str(answer.toInteger());
+  //else
+  //  return "\\!{answerToStr." + func + ": " + name + " is of unknown type! (" + answer.getClass().getSimpleName() + ")}";
 }
 
 String buildVersion(String[] ver){
@@ -330,7 +328,7 @@ void cleanMultilineComments() throws Exception{
     CurrentLineInput = getLine();
     if(maintainComments){ _output.append("; " + CurrentLineInput); }
     CurrentInputIndex = 0;
-    Token token = getNextToken(false);
+    Token token = getNextToken(false, false);
     switch(token.String){
       case "/*":
         depth++; // handle nested multiline comments
@@ -364,7 +362,7 @@ void cleanMultilineComments() throws Exception{
           }
           break; // end of current nested multiline comment
       }
-      token = getNextToken(false); // get next token on same line
+      token = getNextToken(false, false); // get next token on same line
     }
   }
 }

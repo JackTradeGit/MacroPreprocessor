@@ -15,6 +15,7 @@ enum TokenType{
   FileFunction, // file functions
   Builtin, // built-in variables
   Error, // error output
+  Expression, // Expression to be evaluated by Quark's Jasmine
 }
 
 class Token{
@@ -190,10 +191,10 @@ Token getNumberVarAsToken(String variable) throws Exception{
 }
 
 void parseLet() throws Exception{
-  parseLet(getNextToken(true).String, getNextToken(true).String, getNextToken(true).String);
+  parseLet(getNextToken(true, false).String, getNextToken(true, false).String, getNextToken(true, true));
 }
 
-void parseLet(String variable, String action, String secondToken) throws Exception{
+void parseLet(String variable, String action, Token secondToken) throws Exception{
   //println("parseLet: [" + variable + "](" + parseVariables(_Vars.hasKey(variable) ? _Vars.get(variable) : "0") + ") " + action + " [" + secondToken + "](" + parseVariables(_Vars.hasKey(secondToken) ? _Vars.get(secondToken) : "0") + ")");
   switch(action){
     case "++":
@@ -208,7 +209,31 @@ void parseLet(String variable, String action, String secondToken) throws Excepti
   }
   
   Token firstVar = getNumberVarAsToken(variable);
-  Token secondVar = parseVariables(secondToken, true);
+  Token secondVar;
+  //println("parseLet.expr @ " + getIndex() + ": " + secondToken);
+  //if(secondToken != null && secondToken.length() > 0 && secondToken.charAt(0) == '('){
+  if(secondToken.Type == TokenType.Expression){
+    //println("parseLet.expr: " + secondToken.String);
+    Expression expr = Compile.expression(stripStr(secondToken.String), false); // get expression to eval
+    //Object answer = expr.eval().answer();
+    //if (answer instanceof Boolean){
+    //  secondVar = new Token(((Boolean) answer).booleanValue() ? "true" : "false");
+    //}else if (answer instanceof Integer){
+    //  secondVar = new Token("secondVar", ((Integer) answer).intValue());
+    //}else if (answer instanceof Float){
+    //  secondVar = new Token("secondVar", (int)((Float) answer).floatValue());
+    ////else if (answer instanceof Double)
+    //  //return str(((Double) answer).doubleValue());
+    //}else{
+    //  appendOutput("\\!{parseLet: (" + variable + " " + action + " \"" + secondToken + "\") is of unknown type!}");
+    //  return;
+    //}
+    int result = expr.eval().answer().toInteger();
+    secondVar = new Token(str(result), result);
+    //println(secondVar.String + ":" + secondVar.Integer);
+  }else{
+    secondVar = parseVariables(secondToken.String, true);
+  }
   logVerbose(Log.Minimum, Log.Function, Log.Console, "parseLet: [" + variable + "](" + firstVar + ") " + action + " [" + secondToken + "](" + secondVar + ")");
   
   if(firstVar.Number && secondVar.Number){
@@ -227,9 +252,34 @@ void parseLet(String variable, String action, String secondToken) throws Excepti
       
       case "=":
         // println(".let " + variable + " = " + secondVar.String);
-        updateVariable(variable, parseVariables(secondToken, false).String);
+        if(secondToken.Type == TokenType.Expression){
+          updateVariable(variable, secondVar.String);
+        }else{
+          updateVariable(variable, parseVariables(secondToken.String, false).String);
+        }
         break;
     }
+  }
+}
+
+// TODO: would it make more sense for parseLet to handle int/float stuff and return a VariableReturn?
+int parseLet(int firstVar, String action, int secondVar){
+  switch(action){
+    case "+=": return firstVar + secondVar; // Addition
+    case "-=": return firstVar - secondVar; // Subtraction
+    case "*=": return firstVar * secondVar; // Multiplication
+    case "/=": return firstVar / secondVar; // Division
+    case "%=": return firstVar % secondVar; // Modulo
+    case "&=": return firstVar & secondVar; // Bitwise AND
+    case "|=": return firstVar | secondVar; // Bitwise OR
+    case "^=": return firstVar ^ secondVar; // Bitwise XOR
+    case "<<=": return firstVar << secondVar; // Shift Left
+    case ">>=": return firstVar >> secondVar; // Arithmetic Shift Right (Maintain Sign Bit)
+    case ">>>=": return firstVar >>> secondVar; // Logical Shift Right (Zero Sign Bit)
+    case "=": return secondVar; // Assignment
+    default:
+      log(Log.Always, Log.Error, Log.Output, "parseLet: " + action + " is an unknown action!");
+      return secondVar;
   }
 }
 
@@ -279,27 +329,6 @@ void updateVariable(String var_, String value_){
         }
         break;
     }
-  }
-}
-
-// TODO: would it make more sense for parseLet to handle int/float stuff and return a VariableReturn?
-int parseLet(int firstVar, String action, int secondVar){
-  switch(action){
-    case "+=": return firstVar + secondVar; // Addition
-    case "-=": return firstVar - secondVar; // Subtraction
-    case "*=": return firstVar * secondVar; // Multiplication
-    case "/=": return firstVar / secondVar; // Division
-    case "%=": return firstVar % secondVar; // Modulo
-    case "&=": return firstVar & secondVar; // Bitwise AND
-    case "|=": return firstVar | secondVar; // Bitwise OR
-    case "^=": return firstVar ^ secondVar; // Bitwise XOR
-    case "<<=": return firstVar << secondVar; // Shift Left
-    case ">>=": return firstVar >> secondVar; // Arithmetic Shift Right (Maintain Sign Bit)
-    case ">>>=": return firstVar >>> secondVar; // Logical Shift Right (Zero Sign Bit)
-    case "=": return secondVar; // Assignment
-    default:
-      log(Log.Always, Log.Error, Log.Output, "parseLet: " + action + " is an unknown action!");
-      return secondVar;
   }
 }
 

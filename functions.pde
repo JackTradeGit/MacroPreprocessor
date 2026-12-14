@@ -172,11 +172,12 @@ String parseFunction(String input) throws Exception{
     
     case "algo": // \#{eval, "out = a * b", out}
       Algorithm algo = Compile.algorithm(stripStr(args[1].Name), false); // get algorithm to eval
-      return answerToStr("eval", args[2].Name, algo.answer(args[2].Name)); // return answer
+      return answerToStr("eval", args[2].Name, algo.eval().answer(args[2].Name)); // return answer
     
     case "expr": // \#{expr, "10 * 2.5"}
       Expression expr = Compile.expression(stripStr(args[1].Name), false); // get expression to eval
-      return answerToStr("expr", "result", expr.answer()); // return answer
+      //println("parseFunction.expr @ " + getIndex() + ": " + stripStr(args[1].Name) + " = " + answerToStr("expr", "result", expr.eval().answer()));
+      return answerToStr("expr", "result", expr.eval().answer()); // return answer
   }
   
   return "\\!{parseFunction: unknown function \"" + args[0].Name + "\"}";

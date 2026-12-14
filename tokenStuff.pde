@@ -1,9 +1,10 @@
-Token getNextToken(boolean allowEscape) throws Exception{
+Token getNextToken(boolean allowEscape, boolean isExpr) throws Exception{
   logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken: \"" + CurrentLineInput + "\" @ [" + CurrentInputIndex + "]");
   String token = "";
   int state = 0;
   boolean inString = false;
   boolean gotString = false;
+  boolean inParen = false;
   int parenDepth = 0;
   
   for(; CurrentInputIndex < CurrentLineInput.length() && state != -1; CurrentInputIndex++){
@@ -52,11 +53,18 @@ Token getNextToken(boolean allowEscape) throws Exception{
             if(inString){
               token += c;
             }else{
+              if(isExpr){
+                state = 1;
+                parenDepth++;
+                gotString = true;
+              }
               // we would still need to check for escaped objects and handle them, but no other processing would occur on stuff within paren's...
-              parenDepth++; // we would need to correctly handle nested paren's too...
+              //parenDepth++; // we would need to correctly handle nested paren's too...
               //token += c;
-              gotString = true;
+              //gotString = true;
               //state = 1;
+              //token += c;
+              //inParen = true;
             }
             break;
           
@@ -67,6 +75,8 @@ Token getNextToken(boolean allowEscape) throws Exception{
               parenDepth--;
               if(parenDepth == 0){
                 //state = 0; // what else do we have to handle here?
+                //token += c;
+                //inParen = false;
               }
             }
             break;
@@ -83,6 +93,7 @@ Token getNextToken(boolean allowEscape) throws Exception{
           case '(': // do we handle things within paren's as a 'discreet' unit?
             // we would still need to check for escaped objects and handle them, but no other processing would occur on stuff within paren's...
             parenDepth++; // we would need to correctly handle nested paren's too...
+            token += c;
             break;
           
           case '\\': // escaped open-paren are still handled by cleanEscape() obviously...
@@ -100,8 +111,18 @@ Token getNextToken(boolean allowEscape) throws Exception{
           case ')':
             parenDepth--;
             if(parenDepth == 0){
-              state = 0; // what else do we have to handle here?
+              //state = 0; // what else do we have to handle here?
+              state = -1;
+              //println("getNextToken:output = \"" + token + "\" @ [" + CurrentInputIndex + "]");
+              logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken:output = \"" + token + "\" @ [" + CurrentInputIndex + "]");
+              return new Token(token, TokenType.Expression);
+            }else{
+              token += c;
             }
+            break;
+          
+          default:
+            token += c;
             break;
         }
         break;

@@ -18,7 +18,7 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
     CurrentLineInput = getLine();
     CurrentLineOutput = CurrentLineInput;
     CurrentInputIndex = 0;
-    Token token = getNextToken(false);
+    Token token = getNextToken(false, false);
     if(token.String.length() > 0){
       if(token.String.charAt(0) == ';'){ // skip comment-only lines
         if(maintainComments){ _output.append(CurrentLineInput); }
@@ -34,7 +34,8 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
     switch(state){
       case Entry:
         switch(token.String){
-          case ".include": checkIncludeFile(); break;
+          case ".include": checkIncludeFile(); break; // include a file and parse its contents
+          case ".import": checkImportFile(); break; // import a file but ignore its contents
           case ".if": doIf(depth_); break;
           case ".let": parseLet(); break; // let/set? - set a variable that can be modified
           case ".equ": break; // equate - create a constant that can't be modified, outputs error if .let/.set/.equ afterwards
@@ -50,6 +51,7 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
       case If_True: // if statement true
         switch(token.String){
           case ".include": checkIncludeFile(); break;
+          case ".import": checkImportFile(); break;
           case ".if": doIf(depth_); break;
           case ".else": case ".elseif": state = ParseState.If_Skip; break;
           case ".endif": return;
@@ -95,6 +97,7 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
       case Switch_Taken: // case was found, output contents until .case, .default, or .endsw
         switch(token.String){
           case ".include": checkIncludeFile(); break;
+          case ".import": checkImportFile(); break;
           case ".if": doIf(depth_); break;
           case ".let": parseLet(); break;
           case ".macro": buildMacro(); break;
@@ -130,6 +133,7 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
       case Begin_Loop:
         switch(token.String){
           case ".include": checkIncludeFile(); break;
+          case ".import": checkImportFile(); break;
           case ".if": doIf(depth_); break;
           case ".let": parseLet(); break;
           case ".macro": buildMacro(); break;

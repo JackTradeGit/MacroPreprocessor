@@ -102,10 +102,6 @@ class FileHolder{
   }
 }
 
-void checkIncludeFile() throws Exception{
-  getNewFile(getFile().file, getNextToken(true).String);
-}
-
 PathReturn splitFilepath(String file){
   PathReturn output = new PathReturn();
   String tmp = "";
@@ -244,6 +240,26 @@ File[] getFiles(File folder_, boolean sortDate_){
   return tmp;
 }
 
+void checkIncludeFile() throws Exception{
+  getNewFile(getFile().file, getNextToken(true, false).String);
+}
+
+void checkImportFile() throws Exception{
+  boolean loaded = getNewFile(getFile().file, getNextToken(true, false).String);
+  if(loaded){
+    setIndex(0); // make sure we start at line 0
+    for(; getIndex() < getFileLength(); incIndex()){
+      appendOutput(getLine());
+    }
+  }
+}
+
+boolean getNewFile(PathReturn base, String line) throws Exception{
+  boolean loaded = getNewFile(base, splitFilepath(line.replace("\"", "")));
+  if(loaded){ setIndex(-1); } // needs to be -1 due to a ++ at end of main loop
+  return loaded;
+}
+
 boolean getNewFile(PathReturn base, PathReturn file){
   //println("getNewFile: " + base.toString() + " : " + file.toString());
   if(CurrentWorker != null){ Workers.add(new Worker(CurrentWorker)); }
@@ -262,11 +278,6 @@ boolean getNewFile(PathReturn base, PathReturn file){
   processedFiles.append(CurrentWorker.File.file.toString());
   pushTmpVars();
   return true;
-}
-
-void getNewFile(PathReturn base, String line) throws Exception{
-  boolean loaded = getNewFile(base, splitFilepath(line.replace("\"", "")));
-  if(loaded){ setIndex(-1); } // needs to be -1 due to a ++ at end of main loop
 }
 
 void popFileIfLastLine(){

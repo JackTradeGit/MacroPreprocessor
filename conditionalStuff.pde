@@ -1,5 +1,5 @@
 boolean checkIf(boolean default_) throws Exception{
-  return checkIf(getNextToken(true).String, getNextToken(true).String, getNextToken(true).String, getNextToken(true).String, default_);
+  return checkIf(getNextToken(true, false).String, getNextToken(true, false).String, getNextToken(true, false).String, getNextToken(true, false).String, default_);
 }
 
 boolean checkIf(String firstToken, String action, String secondToken, String thirdToken, boolean default_) throws Exception{
@@ -127,7 +127,7 @@ boolean checkCase() throws Exception{
   int state = 0;
   StringList output = new StringList();
   
-  Token token = getNextToken(true);
+  Token token = getNextToken(true, false);
   for(; CurrentInputIndex < CurrentLineInput.length() && state != -1; CurrentInputIndex++){
     switch(state){
       case 0:
