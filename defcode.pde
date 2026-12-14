@@ -91,6 +91,21 @@ String checkBoolean(MacroArg a, MacroArg b, checkBooleanAction action){
   return output ? "true" : "false";
 }
 
+String answerToStrType(String func, String type, Answer answer){
+  switch(type.toLowerCase()){
+    case "boolean":
+    case "bool":
+      return str(answer.toBoolean()); // return a boolean
+    case "integer":
+    case "int":
+      return str(answer.toInteger()); // return an int
+    case "float":
+      return str(answer.toFloat()); // return a float
+    default:
+      return "\\!{answerToStrType." + func + ": unknown return type \"" + type + "\"}";
+  }
+}
+
 String answerToStr(String func, String name, Answer answer){
   Object dumb = answer.value; // this is dumb, but also the only way to dynamically check what type the answer is?
   if(dumb instanceof Boolean){

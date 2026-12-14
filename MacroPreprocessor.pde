@@ -71,7 +71,7 @@ SDrop drop;
 
 String _program_name = "Macro Preprocessor";
 String _version_major = "5";
-String _version_minor = "10";
+String _version_minor = "11";
 String _version_patch;// = "2";
 String _version_preRelease; // = "1"
 String[] _version = {_version_major, _version_minor, _version_patch, _version_preRelease};
