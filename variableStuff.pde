@@ -210,27 +210,19 @@ void parseLet(String variable, String action, Token secondToken) throws Exceptio
   
   Token firstVar = getNumberVarAsToken(variable);
   Token secondVar;
-  //println("parseLet.expr @ " + getIndex() + ": " + secondToken);
-  //if(secondToken != null && secondToken.length() > 0 && secondToken.charAt(0) == '('){
   if(secondToken.Type == TokenType.Expression){
-    //println("parseLet.expr: " + secondToken.String);
     Expression expr = Compile.expression(stripStr(secondToken.String), false); // get expression to eval
-    //Object answer = expr.eval().answer();
-    //if (answer instanceof Boolean){
-    //  secondVar = new Token(((Boolean) answer).booleanValue() ? "true" : "false");
-    //}else if (answer instanceof Integer){
-    //  secondVar = new Token("secondVar", ((Integer) answer).intValue());
-    //}else if (answer instanceof Float){
-    //  secondVar = new Token("secondVar", (int)((Float) answer).floatValue());
-    ////else if (answer instanceof Double)
-    //  //return str(((Double) answer).doubleValue());
-    //}else{
-    //  appendOutput("\\!{parseLet: (" + variable + " " + action + " \"" + secondToken + "\") is of unknown type!}");
-    //  return;
-    //}
-    int result = expr.eval().answer().toInteger();
-    secondVar = new Token(str(result), result);
-    //println(secondVar.String + ":" + secondVar.Integer);
+    Answer answer = expr.eval().answer(); // then eval it and grab answer
+    Object dumb = answer.value; // this is dumb, but also the only way to dynamically check what type the answer is?
+    if(dumb instanceof Boolean){
+      secondVar = new Token(answer.toBoolean() ? "true" : "false");
+    }else if(dumb instanceof Integer || dumb instanceof Float || dumb instanceof Double || dumb instanceof Long){
+      int result = answer.toInteger();
+      secondVar = new Token(str(result), result);
+    }else{
+      appendOutput("\\!{parseLet: (" + variable + " " + action + " \"" + secondToken + "\") is of unknown type!}");
+      return;
+    }
   }else{
     secondVar = parseVariables(secondToken.String, true);
   }

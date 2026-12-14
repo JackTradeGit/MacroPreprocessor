@@ -92,14 +92,14 @@ String checkBoolean(MacroArg a, MacroArg b, checkBooleanAction action){
 }
 
 String answerToStr(String func, String name, Answer answer){
-  return str(answer.toInteger());
-  //Object dumb = answer;
-  //if(dumb instanceof Boolean) 
-  //  return str(answer.toBoolean());
-  //else if(dumb instanceof Integer || dumb instanceof Float || dumb instanceof Double || dumb instanceof Long)
-  //  return str(answer.toInteger());
-  //else
-  //  return "\\!{answerToStr." + func + ": " + name + " is of unknown type! (" + answer.getClass().getSimpleName() + ")}";
+  Object dumb = answer.value; // this is dumb, but also the only way to dynamically check what type the answer is?
+  if(dumb instanceof Boolean){
+    return str(answer.toBoolean());
+  }else if(dumb instanceof Integer || dumb instanceof Float || dumb instanceof Double || dumb instanceof Long){
+    return str(answer.toInteger());
+  }else{
+    return "\\!{answerToStr." + func + ": " + name + " is of unknown type! (" + answer.getClass().getSimpleName() + ")}";
+  }
 }
 
 String buildVersion(String[] ver){

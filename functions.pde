@@ -167,7 +167,7 @@ String parseFunction(String input) throws Exception{
         return "\\!{parseFunction.toHex: " + args[1].Name + " is not a number!}";
       }
     
-    case "eval": // used for QScript? or some other complex scripting engine?
+    case "eval": // used for Quark's QScript? or some other complex scripting engine?
       return "\\!{parseFunction.eval: not currently implemented!}";
     
     case "algo": // \#{eval, "out = a * b", out}
@@ -176,8 +176,7 @@ String parseFunction(String input) throws Exception{
     
     case "expr": // \#{expr, "10 * 2.5"}
       Expression expr = Compile.expression(stripStr(args[1].Name), false); // get expression to eval
-      //println("parseFunction.expr @ " + getIndex() + ": " + stripStr(args[1].Name) + " = " + answerToStr("expr", "result", expr.eval().answer()));
-      return answerToStr("expr", "result", expr.eval().answer()); // return answer
+      return answerToStr("expr", "result", expr.eval().answer()); // then eval it and grab answer to return
   }
   
   return "\\!{parseFunction: unknown function \"" + args[0].Name + "\"}";
