@@ -26,7 +26,8 @@ class Token{
   float Float;
   boolean Boolean;
   char Char;
-  boolean Number;
+  boolean isNumber;
+  boolean hasIndex = false;
   int nextIndex;
   
   Token(String s){
@@ -34,36 +35,43 @@ class Token{
     Type = TokenType.String;
   }
   
+  Token(int i){
+    Integer = i;
+    isNumber = true;
+    Type = TokenType.Integer;
+  }
+  
+  Token(float f){
+    Float = f;
+    isNumber = true;
+    Type = TokenType.Float;
+  }
+  
+  Token(boolean b){
+    Boolean = b;
+    isNumber = true;
+    Type = TokenType.Boolean;
+  }
+  
   Token(String s, int i){
     String = s;
     Integer = i;
-    Number = true;
+    isNumber = true;
     Type = TokenType.Integer;
   }
   
   Token(String s, float f){
     String = s;
     Float = f;
-    Number = true;
+    isNumber = true;
     Type = TokenType.Float;
   }
   
   Token(String s, boolean b){
     String = s;
     Boolean = b;
-    Number = false;
+    isNumber = false;
     Type = TokenType.Boolean;
-  }
-  
-  Token(String s, int i, boolean n){
-    String = s;
-    if(n){
-      Integer = i;
-    }else{
-      nextIndex = i;
-    }
-    Number = n;
-    Type = n ? TokenType.Integer : TokenType.String;
   }
   
   Token(TokenType t, String s){
@@ -71,20 +79,25 @@ class Token{
     Type = t;
   }
   
-  Token(TokenType t, String s, int n){
-    String = s;
-    nextIndex = n;
-    Type = t;
+  TokenType getType(){
+    return Type;
   }
   
-  String getNumber(){
-    switch(Type){
-      case Integer: return str(Integer);
-      //case Float: return str(Float);
-      default:
-        log(Log.Always, Log.Error, Log.ConOut, "Token.getNumber: Token type \"" + type() + "\" is not a number");
-        return "0";
-    }
+  boolean isType(TokenType t){
+    return Type == t;
+  }
+  
+  boolean hasIndex(){
+    return hasIndex;
+  }
+  
+  int getIndex(){
+    return nextIndex;
+  }
+  
+  void setIndex(int i){
+    hasIndex = true;
+    nextIndex = i;
   }
   
   //Token updateNumber(String action, Token secondVar){
@@ -167,7 +180,11 @@ class Token{
   //  return this;
   //}
   
-  String type(){
+  boolean isNumber(){
+    return isNumber;
+  }
+  
+  String TypeName(){
     return Type.name();
     //switch(Type){
     //  case Integer: return "Integer";
@@ -195,6 +212,7 @@ class Token{
       case Integer: return str(Integer);
       case Float: return str(Float);
       case Boolean: return str(Boolean);
+      case Expression: return String;
       case Argument:
       case Variable:
       case Function:
@@ -203,45 +221,52 @@ class Token{
       default: return "";
     }
   }
+  
+  void setString(String s){
+    if(Type == TokenType.String){
+      String = s;
+    }
+  }
 }
 
 Token getNumberVarAsToken(String variable) throws Exception{
-  return parseVariables(_Vars.hasKey(variable) ? _Vars.get(variable) : "", true);
+  return parseVariables(_Vars.hasKey(variable) ? _Vars.get(variable) : "", true, true);
 }
 
 void parseLet() throws Exception{
-  parseLet(getNextToken(true, false).String, getNextToken(true, false).String, getNextToken(true, true));
+  parseLet(getNextToken(true, false).toString(), getNextToken(true, false).toString(), getNextToken(true, true));
 }
 
 void parseLet(String variable, String action, Token secondToken) throws Exception{
-  //println("parseLet: [" + variable + "](" + parseVariables(_Vars.hasKey(variable) ? _Vars.get(variable) : "0") + ") " + action + " [" + secondToken + "](" + parseVariables(_Vars.hasKey(secondToken) ? _Vars.get(secondToken) : "0") + ")");
+  //println("parseLet: [" + variable + "](" + parseVariables(_Vars.hasKey(variable) ? _Vars.get(variable) : "0", true, true) + ") " + action + " [" + secondToken + "](" + parseVariables(_Vars.hasKey(secondToken.toString()) ? _Vars.get(secondToken.toString()) : "0", true, true) + ")");
   switch(action){
     case "++":
-      updateVariable(variable, str(getNumberVarAsToken(variable).Integer + 1));
+      updateVariable(variable, str(getNumberVarAsToken(variable).toInteger() + 1));
       //updateVariable(variable, getNumberVarAsToken(variable).updateNumber("+", new Token("1", 1)).getNumber());
       return;
     
     case "--":
-      updateVariable(variable, str(getNumberVarAsToken(variable).Integer - 1));
+      updateVariable(variable, str(getNumberVarAsToken(variable).toInteger() - 1));
       //updateVariable(variable, getNumberVarAsToken(variable).updateNumber("-", new Token("1", 1)).getNumber());
       return;
   }
   
   Token firstVar = getNumberVarAsToken(variable);
   Token secondVar;
-  if(secondToken.Type == TokenType.Expression){
-    Expression expr = Compile.expression(stripStr(secondToken.String), false); // get expression to eval
+  if(secondToken.isType(TokenType.Expression)){
+    //println("here @ " + getLineIndex() + " in " + getFile().file);
+    Expression expr = Compile.expression(stripStr(secondToken.toString()), false); // get expression to eval
     secondVar = answerToStr("parseLet", "secondToken", expr.eval().answer()); // then eval it and grab answer
-    if(secondVar.Type == TokenType.Error){
+    if(secondVar.isType(TokenType.Error)){
       appendOutput("\\!{parseLet: (" + variable + " " + action + " \"" + secondToken + "\") is of unknown type!}");
       return;
     }
   }else{
-    secondVar = parseVariables(secondToken.toString(), true);
+    secondVar = parseVariables(secondToken.toString(), true, true);
   }
   logVerbose(Log.Minimum, Log.Function, Log.Console, "parseLet: [" + variable + "](" + firstVar + ") " + action + " [" + secondToken + "](" + secondVar + ")");
   
-  if(firstVar.Number && secondVar.Number){
+  if(firstVar.isNumber() && secondVar.isNumber()){
     updateVariable(variable, str(parseLet(firstVar.toInteger(), action, secondVar.toInteger())));
     //updateVariable(variable, firstVar.updateNumber(action, secondVar).getNumber());
   }else{
@@ -257,10 +282,10 @@ void parseLet(String variable, String action, Token secondToken) throws Exceptio
       
       case "=":
         // println(".let " + variable + " = " + secondVar.String);
-        if(secondToken.Type == TokenType.Expression){
+        if(secondToken.isType(TokenType.Expression)){
           updateVariable(variable, secondVar.toString());
         }else{
-          updateVariable(variable, parseVariables(secondToken.toString(), false).toString());
+          updateVariable(variable, parseVariables(secondToken.toString(), false, true).toString());
         }
         break;
     }
@@ -310,13 +335,13 @@ void updateVariable(String var_, String value_){
           case "false": break;
           default:
             Token tmp = null; // might want to do this at top of function, then switch on tmp.Type
-            try{ tmp = parseVariables(value_, true); }
+            try{ tmp = parseVariables(value_, true, true); }
             catch(Exception e){ log(Log.Error, "How in the heck did you create an error while setting a variable!? " + e.toString()); }
             
-            if(tmp != null && tmp.Number){
+            if(tmp != null && tmp.isNumber()){
               switch(var_){ // update numerical directive variables
-                case "__minLogLevel": minLogLevel = tmp.Integer; break;
-                case "__hyperVerboseOutput": hyperVerboseOutput = tmp.Integer; break;
+                case "__minLogLevel": minLogLevel = tmp.toInteger(); break;
+                case "__hyperVerboseOutput": hyperVerboseOutput = tmp.toInteger(); break;
               }
             }
             return;
@@ -364,7 +389,7 @@ String getVariable(String name, boolean global) throws Exception{
             if(curMacro[a].Value != null){ return curMacro[a].Value; }
             else{ return "\\!{macro arg '" + name + "' does not have a default value!}"; }
           }else{
-            return parseVariables(lineMacroArgs[a].Name, true).toString();
+            return parseVariables(lineMacroArgs[a].Name, true, true).toString();
           }
         }
       }
@@ -376,7 +401,7 @@ String getVariable(String name, boolean global) throws Exception{
 
 String getBuiltin(String name){
   switch(name){
-    case "@": return str(getIndex()); // get current file index
+    case "@": return str(getLineIndex()); // get current file index
     case "*": return str(_output.size() + 1); // get total output line count
     case "filename": return CurrentWorker.File.file.Name; // get current file name
     case "argc": return str(CurrentMacroArgs != null ? CurrentMacroArgs.length : 0); // how many args does this macro instance have?
@@ -408,7 +433,7 @@ String getBuiltin(String name){
       using {} grabs attention better...
 */
 
-Token parseVariables(String line, boolean parseNum) throws Exception{ // going through entire line to convert remaining bits into final output
+Token parseVariables(String line, boolean parseNum, boolean allowEscape) throws Exception{ // going through entire line to convert remaining bits into final output
   logVerbose(Log.Minimum, Log.Function, Log.Console, "parseVariables: " + line);
   if(line == null){ return null; } // new VariableReturn("");
   String value = "";
@@ -418,10 +443,14 @@ Token parseVariables(String line, boolean parseNum) throws Exception{ // going t
     
     switch(c){
       case '\\':
-        logVerbose(Log.Minimum, Log.Function, Log.Console, "parseVariables:cleanEscape");
-        Token output = cleanEscape(line, i, true);
-        i = output.nextIndex;
-        value += output.String;
+        if(allowEscape == true){
+          logVerbose(Log.Minimum, Log.Function, Log.Console, "parseVariables:cleanEscape");
+          Token output = cleanEscape(line, i, true);
+          i = output.getIndex();
+          value += output.toString();
+        }else{
+          value += c;
+        }
         break;
       
       default:
@@ -432,7 +461,7 @@ Token parseVariables(String line, boolean parseNum) throws Exception{ // going t
   
   if(parseNum && value.length() > 0){ // TODO: figure out how to 'pass through' hex values and the like to output file!
     Token tmp = tryInt(value);
-    if(tmp.Number){ return tmp; }
+    if(tmp.isNumber()){ return tmp; }
   }
   
   return new Token(value);

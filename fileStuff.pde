@@ -241,14 +241,14 @@ File[] getFiles(File folder_, boolean sortDate_){
 }
 
 void checkIncludeFile() throws Exception{
-  getNewFile(getFile().file, getNextToken(true, false).String);
+  getNewFile(getFile().file, getNextToken(true, false).toString());
 }
 
 void checkImportFile() throws Exception{
-  boolean loaded = getNewFile(getFile().file, getNextToken(true, false).String);
+  boolean loaded = getNewFile(getFile().file, getNextToken(true, false).toString());
   if(loaded){
-    setIndex(0); // make sure we start at line 0
-    for(; getIndex() < getFileLength(); incIndex()){
+    setLineIndex(0); // make sure we start at line 0
+    for(; getLineIndex() < getFileLength(); incLineIndex()){
       appendOutput(getLine());
     }
   }
@@ -256,7 +256,7 @@ void checkImportFile() throws Exception{
 
 boolean getNewFile(PathReturn base, String line) throws Exception{
   boolean loaded = getNewFile(base, splitFilepath(line.replace("\"", "")));
-  if(loaded){ setIndex(-1); } // needs to be -1 due to a ++ at end of main loop
+  if(loaded){ setLineIndex(-1); } // needs to be -1 due to a ++ at end of main loop
   return loaded;
 }
 
@@ -282,7 +282,7 @@ boolean getNewFile(PathReturn base, PathReturn file){
 
 void popFileIfLastLine(){
   //print("<" + Workers.size() + ">");printArray(Workers);
-  while(getIndex() >= getFileLength() - 1 && Workers.size() > 0){
+  while(getLineIndex() >= getFileLength() - 1 && Workers.size() > 0){
     //println("pop file: " + CurrentWorker.File);
     if(CurrentWorker.Type == WorkerType.Macro){
       CurrentMacroArgs = popMacroArgs(); // pop macro's args from arg stack

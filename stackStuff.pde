@@ -1,6 +1,6 @@
 void doIf(int depth_) throws Exception{
-  incIndex(); // skip the .if line
-  processInput(depth_+1, checkIf(false) ? ParseState.If_True : ParseState.If_False);
+  //incLineIndex(); // skip the .if line
+  processInput(depth_+1, checkIf(false) ? ParseState.If_True : ParseState.If_False, true);
 }
 
 ParseState checkElseIf() throws Exception{
@@ -9,7 +9,7 @@ ParseState checkElseIf() throws Exception{
 
 ParseState checkCase(ParseState state) throws Exception{
   Token token = getNextToken(true, false);
-  if(checkIf(peekSwitchArg(), token.String, getNextToken(true, false).String, null, false)){
+  if(checkIf(new Token(peekSwitchArg()), token, getNextToken(true, false), null, false)){
     return ParseState.Switch_Taken;
   }
   return state;
@@ -30,9 +30,9 @@ Worker popWorker(){
 }
 
 void doSwitch(int depth_) throws Exception{
-  pushSwitchArg(getNextToken(true, false).String);
-  incIndex();
-  processInput(depth_+1, ParseState.Switch_Look);
+  pushSwitchArg(getNextToken(true, false).toString());
+  //incLineIndex();
+  processInput(depth_+1, ParseState.Switch_Look, true);
 }
 
 void pushSwitchArg(String arg){
@@ -51,18 +51,18 @@ String peekSwitchArg(){
 }
 
 void doBegin(int depth_) throws Exception{
-  _begin_Args.add(new int[] {getIndex(), 0});
-  incIndex();
-  processInput(depth_+1, ParseState.Begin_Search);
+  _begin_Args.add(new int[] {getLineIndex(), 0});
+  //incLineIndex();
+  processInput(depth_+1, ParseState.Begin_Search, true);
 }
 
 void doBeginEnd(){
-  _begin_Args.get(_begin_Args.size() - 1)[1] = getIndex();
-  setIndex(peekBegin());
+  _begin_Args.get(_begin_Args.size() - 1)[1] = getLineIndex();
+  setLineIndex(peekBegin());
 }
 
 void popBegin(){
-  setIndex(_begin_Args.get(_begin_Args.size() - 1)[1]);
+  setLineIndex(_begin_Args.get(_begin_Args.size() - 1)[1]);
   _begin_Args.remove(_begin_Args.size() - 1);
 }
 

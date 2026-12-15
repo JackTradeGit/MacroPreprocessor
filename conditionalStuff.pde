@@ -1,27 +1,25 @@
 boolean checkIf(boolean default_) throws Exception{
-  return checkIf(getNextToken(true, false).String, getNextToken(true, false).String, getNextToken(true, false).String, getNextToken(true, false).String, default_);
+  return checkIf(getNextToken(true, false), getNextToken(true, false), getNextToken(true, false), getNextToken(true, false), default_);
 }
 
-boolean checkIf(String firstToken, String action, String secondToken, String thirdToken, boolean default_) throws Exception{
-  Token firstVar = parseVariables(firstToken, true);
-  Token secondVar = parseVariables(secondToken, true);
-  if(firstToken.equals("")){ return default_; } // || action.equals("") || secondToken.string.equals("")
-  
-  if(firstVar.Number == false || secondVar.Number == false){
-    logVerbose(Log.Minimum, Log.Function, Log.Console, "checkIf: [" + firstToken + "](" + firstVar + ") " + action + " [" + secondToken + "](" + secondVar + ")");
-    switch(action){
+boolean checkIf(Token firstToken, Token action, Token secondToken, Token thirdToken, boolean default_) throws Exception{
+  if(firstToken.toString().equals("") || !action.isType(TokenType.String)){ return default_; } // || action.equals("") || secondToken.string.equals("")
+  //println("checkIf: [" + firstToken.toString() + "] " + action.toString() + " [" + secondToken.toString() + "]");
+  if(!firstToken.isNumber() || !secondToken.isNumber()){
+    logVerbose(Log.Minimum, Log.Function, Log.Console, "checkIf: [" + firstToken.toString() + "] " + action.toString() + " [" + secondToken.toString() + "]");
+    switch(action.toString()){
       case "==":
         // println("checkIf: " + firstToken + "(" + firstVar.String + ") ?=? " + secondVar.String);
-        return firstVar.String.equals(secondVar.String); // check if strings are equal
+        return firstToken.toString().equals(secondToken.toString()); // check if strings are equal
       
       case "!=":
-        return !firstVar.String.equals(secondVar.String);
+        return !firstToken.toString().equals(secondToken.toString());
       
       case "": // check if firstVar.String is true/false, or if firstToken.string is a defined variable
-        switch(firstVar.String){
+        switch(firstToken.toString()){
           case "true": return true;
           case "false": return false;
-          default: return _Vars.hasKey(firstToken);
+          default: return _Vars.hasKey(firstToken.toString());
         }
       
       default:
@@ -29,11 +27,11 @@ boolean checkIf(String firstToken, String action, String secondToken, String thi
         return default_;
     }
   }else{
-    int comp = Integer.compare(firstVar.Integer, secondVar.Integer);//compare(firstVar, secondVar);//
+    int comp = Integer.compare(firstToken.toInteger(), secondToken.toInteger());//compare(firstVar, secondVar);//
     boolean invert = false;
-    if(thirdToken == null || thirdToken.equals("") || thirdToken.startsWith(";")){
-      logVerbose(Log.Minimum, Log.Function, Log.Console, "checkIf: [" + firstToken + "](" + firstVar + ") " + action + " [" + secondToken + "](" + secondVar + ")");
-      switch(action){
+    if(thirdToken == null || thirdToken.toString().equals("") || thirdToken.toString().startsWith(";")){
+      logVerbose(Log.Minimum, Log.Function, Log.Console, "checkIf: [" + firstToken.toString() + "] " + action.toString() + " [" + secondToken.toString() + "]");
+      switch(action.toString()){
         case "==": // same
           return comp == 0;
         
@@ -57,26 +55,25 @@ boolean checkIf(String firstToken, String action, String secondToken, String thi
           return default_;
       }
     }else{
-      Token thirdVar = parseVariables(thirdToken, true);
-      logVerbose(Log.Minimum, Log.Function, Log.Console, "checkIf: [" + firstToken + "](" + firstVar + ") " + action + " [" + secondToken + "](" + secondVar + ")" + " [" + thirdToken + "](" + thirdVar + ")");
-      switch(action){
+      logVerbose(Log.Minimum, Log.Function, Log.Console, "checkIf: [" + firstToken.toString() + "] " + action.toString() + " [" + secondToken.toString() + "]" + " [" + thirdToken.toString() + "]");
+      switch(action.toString()){
         case "<!>": // not between
           invert = true;
         case "<>": // between
-          if(thirdVar.Number != true){
+          if(!thirdToken.isNumber()){
             return default_; // NAN
           }else{
-            int comp2 = Integer.compare(firstVar.Integer, thirdVar.Integer);//compare(firstVar, thirdVar);
+            int comp2 = Integer.compare(firstToken.toInteger(), thirdToken.toInteger());//compare(firstVar, thirdVar);
             return (comp > 0 && comp2 < 0) ^ invert; // v2 < v1 < v3
           }
         
         case "<!=>": // not between or equal
           invert = true;
         case "<=>": // between or equal
-          if(thirdVar.Number != true){
+          if(!thirdToken.isNumber()){
             return default_; // NAN
           }else{
-            int comp2 = Integer.compare(firstVar.Integer, thirdVar.Integer);//compare(firstVar, thirdVar);
+            int comp2 = Integer.compare(firstToken.toInteger(), thirdToken.toInteger());//compare(firstVar, thirdVar);
             return ((comp > 0 && comp2 < 0) || comp == 0 || comp2 == 0) ^ invert; // v2 <= v1 <= v3
           }
         
@@ -128,33 +125,33 @@ boolean checkCase() throws Exception{
   StringList output = new StringList();
   
   Token token = getNextToken(true, false);
-  for(; CurrentInputIndex < CurrentLineInput.length() && state != -1; CurrentInputIndex++){
+  for(; getCharacterIndex() < getLineLength() && state != -1; incCharacterIndex()){
     switch(state){
       case 0:
-        switch(token.String){
+        switch(token.toString()){
           case "[": // start of value list
             state = 1;
             break;
           default: // must be a single value
-            if(CurrentMacroArgs != null){ return checkIf(CurrentMacroArgs[0].Name, "==", token.String, null, false); }
+            if(CurrentMacroArgs != null){ return checkIf(new Token(CurrentMacroArgs[0].Name), new Token("=="), token, null, false); }
             else{ return false; }
         }
         break;
       
       case 1:
-        switch(token.String){
+        switch(token.toString()){
           case "]": state = -1; break; // end of value list
           case "..": state = 2; break; // denotes value range
           case ",": break; // eat value seperator
-          default: output.append(token.String); break; // must be a value
+          default: output.append(token.toString()); break; // must be a value
         }
         break;
       
       case 2: // denotes value range {Ruby range syntax} ([1..4] == [1,2,3,4])([1,2,10..13] == [1,2,10,11,12,13])([1..4,10..8] == [1,2,3,4,10,9,8])
         if(output.size() > 0){
-          for(int i = int(output.get(output.size()-1)) + 1; i <= int(token.String); i++){ output.append(str(i)); }
+          for(int i = int(output.get(output.size()-1)) + 1; i <= token.toInteger(); i++){ output.append(str(i)); }
         }else{
-          for(int i = 0; i <= int(token.String); i++){ output.append(str(i)); }
+          for(int i = 0; i <= token.toInteger(); i++){ output.append(str(i)); }
         }
         state = 1;
         break;

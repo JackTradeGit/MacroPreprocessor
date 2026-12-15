@@ -150,21 +150,22 @@ void buildMacro() throws Exception{
   //println("<buildMacro>");
   //println(line_);
   Token token = getNextToken(true, false);
-  int originLine = getIndex();
-  String name = token.String;
-  MacroArg[] args = getMacroArgs(CurrentLineInput, token.nextIndex);
+  int originLine = getLineIndex();
+  String name = token.toString();
+  //println("buildMacro: " + name);
+  MacroArg[] args = getMacroArgs(getLine(), token.getIndex());
+  //printArray(args);
   StringList content = new StringList();
   IntList lineNum = new IntList();
   int state = 0;
-  incIndex(); // skip .macro line
+  incLineIndex(); // skip .macro line
   
-  for(; getIndex() < getFileLength() && state != -1; incIndex()){
-    CurrentLineInput = getLine();
+  for(; getLineIndex() < getFileLength() && state != -1; incLineIndex()){
     //println(line);
-    CurrentInputIndex = 0;
+    setCharacterIndex(0);
     token = getNextToken(false, false);
     
-    switch(token.String){
+    switch(token.toString()){
       case ".endm":
         //println("<endm>");
         if(!ignoreMacroRecreate && Macros.containsKey(name)){ log(Log.Minimum, Log.Warning, Log.Output, "buildMacro: \"" + name + "\" already exists and will be overwritten!"); }
@@ -172,13 +173,13 @@ void buildMacro() throws Exception{
         state = -1;
         break;
       default:
-        content.append(CurrentLineInput);
-        lineNum.append(getIndex());
+        content.append(getLine());
+        lineNum.append(getLineIndex());
         break;
     }
   }
   
-  decIndex(); // main loops ++ at end, so we have to -- to be on correct line for next main loop
+  decLineIndex(); // main loops ++ at end, so we have to -- to be on correct line for next main loop
 }
 
 MacroArg[] getMacroArgs(String line, int index) throws Exception{
@@ -236,8 +237,8 @@ MacroArg[] getMacroArgs(String line, int index) throws Exception{
           
           case '\\':
             Token output = cleanEscape(line, index, true);
-            index = output.nextIndex;
-            token += output.String;
+            index = output.getIndex();
+            token += output.toString();
             break;
           
           case '(':
@@ -322,11 +323,11 @@ boolean checkMacros(String macro) throws Exception{
     pushMacroArgs(CurrentMacroArgs);
     pushTmpVars();
     //println("setting macro args @ " + CurrentWorker.getOrigin() + getFileName() + " @ " + (getIndex()+1));
-    CurrentMacroArgs = getMacroArgs(CurrentLineInput, CurrentInputIndex).clone();
+    CurrentMacroArgs = getMacroArgs(getLine(), getCharacterIndex()).clone();
     //printArray(CurrentMacroArgs);
     Workers.add(new Worker(CurrentWorker));
     CurrentWorker = new Worker(tmp);
-    setIndex(-1); // needs to be -1 due to a ++ at end of main loop
+    setLineIndex(-1); // needs to be -1 due to a ++ at end of main loop
     return true;
   }
   return false;

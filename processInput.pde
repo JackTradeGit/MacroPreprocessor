@@ -10,30 +10,32 @@ enum ParseState{
   Begin_Loop,
 }
 
-void processInput(int depth_, ParseState state_) throws Exception{ // current depth of if statements for debuging
+void processInput(int depth_, ParseState state_, boolean preIncLine) throws Exception{ // current depth of if statements for debuging
   ParseState state = state_; // state machines FTW!
   int curDepth = depth_;
   
-  for(; getIndex() < getFileLength(); incIndex()){
-    CurrentLineInput = getLine();
-    CurrentLineOutput = CurrentLineInput;
-    CurrentInputIndex = 0;
+  if(preIncLine){ incLineIndex(); } // .if, .switch, and .begin need to move to the next line, while also going a layer deeper in processInput...
+  
+  for(; getLineIndex() < getFileLength(); incLineIndex()){
+    CurrentLineOutput = getLine();
+    setCharacterIndex(0);
     Token token = getNextToken(false, false);
-    if(token.String.length() > 0){
-      if(token.String.charAt(0) == ';'){ // skip comment-only lines
-        if(maintainComments){ _output.append(CurrentLineInput); }
+    String TokString = token.toString();
+    if(TokString.length() > 0){
+      if(TokString.charAt(0) == ';'){ // skip comment-only lines
+        if(maintainComments){ _output.append(getLine()); }
         popFileIfLastLine();
         continue;
-      }else if(token.String.equals(".once")){ // skip .once lines
+      }else if(TokString.equals(".once")){ // skip .once lines
         continue;
       }
     }
     boolean skip = true;
-    logVerbose(Log.Minimum, Log.Function, Log.Console, "[" + getIndex() + "]{" + state.name() + "}<" + token.String + "> " + CurrentLineInput);
+    logVerbose(Log.Minimum, Log.Function, Log.Console, "[" + getLineIndex() + "]{" + state.name() + "}<" + TokString + "> " + getLine());
     
     switch(state){
       case Entry:
-        switch(token.String){
+        switch(TokString){
           case ".include": checkIncludeFile(); break; // include a file and parse its contents
           case ".import": checkImportFile(); break; // import a file but ignore its contents
           case ".if": doIf(depth_); break;
@@ -44,12 +46,12 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
           case ".switch": doSwitch(depth_); break;
           case ".begin": doBegin(depth_); break;
           case "/*": cleanMultilineComments(); break;
-          default: skip = checkMacros(token.String); break;
+          default: skip = checkMacros(TokString); break;
         }
         break;
       
       case If_True: // if statement true
-        switch(token.String){
+        switch(TokString){
           case ".include": checkIncludeFile(); break;
           case ".import": checkImportFile(); break;
           case ".if": doIf(depth_); break;
@@ -60,12 +62,12 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
           case ".switch": doSwitch(depth_); break;
           case ".begin": doBegin(depth_); break;
           case "/*": cleanMultilineComments(); break;
-          default: skip = checkMacros(token.String); break;
+          default: skip = checkMacros(TokString); break;
         }
         break;
       
       case If_False: // if statement false
-        switch(token.String){
+        switch(TokString){
           case ".if": curDepth++; break;
           case ".elseif": if(curDepth == depth_){ state = checkElseIf(); } break;
           case ".else": if(curDepth == depth_){ state = ParseState.If_True; } break;
@@ -76,7 +78,7 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
         break;
       
       case If_Skip: // skip all until .endif
-        switch(token.String){
+        switch(TokString){
           case ".if": curDepth++; break;
           case ".endif": curDepth--; if(curDepth < depth_){ return; } break;
           case "/*": cleanMultilineComments(); break;
@@ -85,7 +87,7 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
         break;
       
       case Switch_Look: // scan through lines looking for .case or .default
-        switch(token.String){
+        switch(TokString){
           case ".case": state = checkCase(state); break;
           case ".default": state = ParseState.Switch_Taken; break;
           case ".endsw": popSwitchArg(); return;
@@ -95,7 +97,7 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
         break;
         
       case Switch_Taken: // case was found, output contents until .case, .default, or .endsw
-        switch(token.String){
+        switch(TokString){
           case ".include": checkIncludeFile(); break;
           case ".import": checkImportFile(); break;
           case ".if": doIf(depth_); break;
@@ -107,12 +109,12 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
           case ".endsw": popSwitchArg(); return;
           case ".begin": doBegin(depth_); break;
           case "/*": cleanMultilineComments(); break;
-          default: skip = checkMacros(token.String); break;
+          default: skip = checkMacros(TokString); break;
         }
         break;
         
       case Switch_Skip: // skip all lines until .endsw is found
-        switch(token.String){
+        switch(TokString){
           case ".switch": curDepth++; break;
           case ".endsw": curDepth--; if(curDepth < depth_){ popSwitchArg(); return; } break;
           case "/*": cleanMultilineComments(); break;
@@ -121,7 +123,7 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
         break;
       
       case Begin_Search:
-        switch(token.String){
+        switch(TokString){
           case ".begin": curDepth++; break;
           case ".until":
           case ".repeat": curDepth--; if(curDepth < depth_){ doBeginEnd(); state = ParseState.Begin_Loop; } break;
@@ -131,7 +133,7 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
         break;
       
       case Begin_Loop:
-        switch(token.String){
+        switch(TokString){
           case ".include": checkIncludeFile(); break;
           case ".import": checkImportFile(); break;
           case ".if": doIf(depth_); break;
@@ -140,10 +142,10 @@ void processInput(int depth_, ParseState state_) throws Exception{ // current de
           case ".switch": doSwitch(depth_); break;
           case ".begin": doBegin(depth_); break;
           case ".while": if(!checkIf(true)){ popBegin(); return; } break;
-          case ".until": if(checkIf(true)){ popBegin(); return; }else{ setIndex(peekBegin()); } break;
-          case ".repeat": setIndex(peekBegin()); break;
+          case ".until": if(checkIf(true)){ popBegin(); return; }else{ setLineIndex(peekBegin()); } break;
+          case ".repeat": setLineIndex(peekBegin()); break;
           case "/*": cleanMultilineComments(); break;
-          default: skip = checkMacros(token.String); break;
+          default: skip = checkMacros(TokString); break;
         }
         break;
     }

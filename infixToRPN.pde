@@ -159,10 +159,10 @@ String lineToRPN(String line, int index) throws Exception{
           
           case '\\': // escaped values, like macro args, global variables, built-in functions, etc.
             Token tmp = cleanEscape(line, i, true);
-            if(number.length() != 0){ tmp.String = number + tmp.String; number = ""; }
-            out.add(new RPNToken(tmp.String, 0));
-            output += tmp.String;
-            i = tmp.nextIndex;
+            if(number.length() != 0){ tmp.setString(number + tmp.toString()); number = ""; }
+            out.add(new RPNToken(tmp.toString(), 0));
+            output += tmp.toString();
+            i = tmp.getIndex();
             break; // may want to defer calculating anything within escaped values, unless they do their own infixToRPN work...
           
           default:
@@ -235,9 +235,9 @@ String lineToRPN(String line, int index) throws Exception{
           
           case '\\': // escaped values, like macro args, global variables, built-in functions, etc.
             Token tmp = cleanEscape(line, i, false);
-            out.add(new RPNToken(tmp.String, 0));
-            output += tmp.String;
-            i = tmp.nextIndex;
+            out.add(new RPNToken(tmp.toString(), 0));
+            output += tmp.toString();
+            i = tmp.getIndex();
             break; // may want to defer calculating anything within escaped values, unless they do their own infixToRPN work...
           
           default: // still more characters in the multi-character operator
@@ -270,36 +270,36 @@ int evalRPN(ArrayList<RPNToken> rpn) throws Exception{
       Token var1 = tryInt(stack.pop().indentifier);
       switch(tok.indentifier){
         case "|": // Bitwise OR
-          stack.push(new RPNToken(str(var1.Integer | var2.Integer), 0));
+          stack.push(new RPNToken(str(var1.toInteger() | var2.toInteger()), 0));
           break;
         
         case "^": // Bitwise XOR
-          stack.push(new RPNToken(str(var1.Integer ^ var2.Integer), 0));
+          stack.push(new RPNToken(str(var1.toInteger() ^ var2.toInteger()), 0));
           break;
         
         case "&": // Bitwise AND
-          stack.push(new RPNToken(str(var1.Integer & var2.Integer), 0));
+          stack.push(new RPNToken(str(var1.toInteger() & var2.toInteger()), 0));
           break;
         
         case "+": // Addition
-          stack.push(new RPNToken(str(var1.Integer + var2.Integer), 0));
+          stack.push(new RPNToken(str(var1.toInteger() + var2.toInteger()), 0));
           break;
         case "-": // Subtraction
-          stack.push(new RPNToken(str(var1.Integer - var2.Integer), 0));
+          stack.push(new RPNToken(str(var1.toInteger() - var2.toInteger()), 0));
           break;
         
         case "*": // Multiplication
-          stack.push(new RPNToken(str(var1.Integer * var2.Integer), 0));
+          stack.push(new RPNToken(str(var1.toInteger() * var2.toInteger()), 0));
           break;
         case "/": // Division
-          stack.push(new RPNToken(str(var1.Integer / var2.Integer), 0));
+          stack.push(new RPNToken(str(var1.toInteger() / var2.toInteger()), 0));
           break;
         case "%": // Modulo
-          stack.push(new RPNToken(str(var1.Integer % var2.Integer), 0));
+          stack.push(new RPNToken(str(var1.toInteger() % var2.toInteger()), 0));
           break;
       }
     }
   }
   
-  return tryInt(stack.pop().indentifier).Integer;
+  return tryInt(stack.pop().indentifier).toInteger();
 }

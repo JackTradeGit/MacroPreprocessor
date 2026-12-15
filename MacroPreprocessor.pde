@@ -41,8 +41,6 @@ int hyperVerboseOutput = 0; // will all the println's in the universe be printed
 int minLogLevel = 0; // what's the minimum level of log that will be output? (-1 = all, 0 = none)
 
 PathReturn CurrentDirectory; // current working directory for file includes...
-int CurrentInputIndex = 0;
-String CurrentLineInput; // current line from input being worked on
 String CurrentLineOutput; // current working line for output
 StringList _switch_Args; // stack for switch arguments
 ArrayList<String[]> _while_Args; // stack for while loop arguments
@@ -257,9 +255,9 @@ void startProcess(boolean addHeader){
   
   try{ // make every child function throw Exception?
     // CurrentWorker.getLine(-1); // gives an easy error...
-    processInput(0, ParseState.Entry);
+    processInput(0, ParseState.Entry, false);
   }catch(Exception e){ // allows for soft errors instead of hard ones...
-    log(Log.Error, e.toString());
+    log(Log.Error, e.getMessage() + "\n" + STraceToStr(e.getStackTrace()));
   }
   
   print("Stacks: "); printArray(Stacks);
@@ -290,6 +288,14 @@ void startProcess(boolean addHeader){
   println("Total Macro Args Pushed: " + MacroArgsStack.size()); // should be 0 when done
   
   println("program ran for: " + (millis() - time) + " millis.");
+}
+
+String STraceToStr(StackTraceElement[] STrace){
+  String out = "";
+  for(int i = 0; i < STrace.length; i++){
+    out += STrace[i].toString() + "\n";
+  }
+  return out;
 }
 
 void fileSelected(File selection){
@@ -337,24 +343,40 @@ FileHolder getFile(){
   return CurrentWorker.File;
 }
 
-int getIndex(){
+int getCharacterIndex(){
+  return CurrentWorker.CharacterIndex;
+}
+
+void setCharacterIndex(int i){
+  CurrentWorker.CharacterIndex = i;
+}
+
+void incCharacterIndex(){
+  CurrentWorker.CharacterIndex++;
+}
+
+int getLineIndex(){
   return CurrentWorker.LineIndex;
 }
 
-void setIndex(int i){
+void setLineIndex(int i){
   CurrentWorker.LineIndex = i;
 }
 
-void incIndex(){
+void incLineIndex(){
   CurrentWorker.LineIndex++;
 }
 
-void decIndex(){
+void decLineIndex(){
   CurrentWorker.LineIndex--;
 }
 
 String getLine(){
   return CurrentWorker.getLine(CurrentWorker.LineIndex);
+}
+
+int getLineLength(){
+  return getLine().length();
 }
 
 int getFileLength(){
@@ -377,7 +399,7 @@ String getTrace(){ // if we're in a macro, this needs to traverse up the file st
   //if(CurrentWorker.Type == WorkerType.Macro){
     
   //}
-  return "\t\t\t\t; " + CurrentWorker.getOrigin() + getFileName() + " @ " + (getIndex()+1);
+  return "\t\t\t\t; " + CurrentWorker.getOrigin() + getFileName() + " @ " + (getLineIndex()+1);
 }
 
 String getLastOutputLine(){

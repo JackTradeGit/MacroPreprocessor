@@ -95,12 +95,12 @@ Token answerToStrType(String func, String type, Answer answer){
   switch(type.toLowerCase()){
     case "boolean":
     case "bool":
-      return new Token("answer", answer.toBoolean()); // return a boolean
+      return new Token(answer.toBoolean()); // return a boolean
     case "integer":
     case "int":
-      return new Token("answer", answer.toInteger()); // return an int
+      return new Token(answer.toInteger()); // return an int
     case "float":
-      return new Token("answer", answer.toFloat()); // return a float
+      return new Token(answer.toFloat()); // return a float
     default:
       return new Token(TokenType.Error, "\\!{answerToStrType." + func + ": unknown return type \"" + type + "\"}");
   }
@@ -109,9 +109,9 @@ Token answerToStrType(String func, String type, Answer answer){
 Token answerToStr(String func, String name, Answer answer){
   Object dumb = answer.value; // this is dumb, but also the only way to dynamically check what type the answer is?
   if(dumb instanceof Boolean){
-    return new Token("answer", answer.toBoolean());
+    return new Token(answer.toBoolean());
   }else if(dumb instanceof Integer || dumb instanceof Float || dumb instanceof Double || dumb instanceof Long){
-    return new Token("answer", answer.toInteger());
+    return new Token(answer.toInteger());
   }else{
     return new Token(TokenType.Error, "\\!{answerToStr." + func + ": " + name + " is of unknown type! (" + answer.getClass().getSimpleName() + ")}");
   }
@@ -147,7 +147,7 @@ boolean compareVersions(String version, String action, String first, String seco
   action = stripStr(action);
   first = stripStr(first);
   second = stripStr(second);
-  
+  //println("compareVersions: " + version + " " + action + " " + first + " " + second);
   logVerbose(Log.Minimum, Log.Function, Log.Console, "compareVersions: " + version + " " + action + " " + first + " " + second);
   if(version == null){ log(Log.Always, Log.Error, Log.Output, "compareVersions: version to check is required!"); return false; }
   if(action == null){ log(Log.Always, Log.Error, Log.Output, "compareVersions: action to try is required!"); return false; }
@@ -177,7 +177,7 @@ boolean compareVersions(String version, String action, String first, String seco
   String[] v1 = splitVersion(first);
   
   boolean cond = true;
-  for(int i = 0; i < verArr.length; i++){
+  for(int i = 0; i < verArr.length && i < v1.length; i++){
     if(verArr[i] == null || v1[i] == null){
       cond = false;
       break;
@@ -217,7 +217,7 @@ boolean compareVersions(String version, String action, String first, String seco
   switch(action){
     case ">": // greater than
       for(int i = 0; i < verArr.length; i++){
-        if(checkIf(verArr[i] != null ? verArr[i] : "-1", ">", v1[i] != null ? v1[i] : "-1", null, false)){
+        if(checkIf(new Token(getArr(verArr, i)), new Token(">"), new Token(getArr(v1, i)), null, false)){
           cond = true;
           break; // break out of loop
         }
@@ -227,7 +227,7 @@ boolean compareVersions(String version, String action, String first, String seco
     case "<": // less than
       for(int i = 0; i < verArr.length; i++){
         //println(verArr[i] + " < " + v1[i] + " = " + checkIf(verArr[i] != null ? verArr[i] : "-1", "<", v1[i] != null ? v1[i] : "-1", null, false));
-        if(checkIf(verArr[i] != null ? verArr[i] : "-1", "<", v1[i] != null ? v1[i] : "-1", null, false)){
+        if(checkIf(new Token(getArr(verArr, i)), new Token("<"), new Token(getArr(v1, i)), null, false)){
           cond = true;
           break; // break out of loop
         }
@@ -237,6 +237,10 @@ boolean compareVersions(String version, String action, String first, String seco
   
   log(Log.Always, Log.Error, Log.Output, "compareVersions: " + action + " is an unknown action!");
   return false;
+}
+
+int getArr(String[] ver, int index){
+  return ver.length > index && ver[index] != null ? int(ver[index]) : -1;
 }
 
 String getLabelUUID(){
@@ -287,7 +291,7 @@ void outputLine(boolean skip) throws Exception{
         _output.append(""); // ...so output a blank line for aesthetics.
       }
     }else{ // the current line is not blank...
-      String tmp = cleanComments(parseVariables(CurrentLineOutput, false).String); // ...so clean up any remaining escaped stuff or comments...
+      String tmp = cleanComments(parseVariables(CurrentLineOutput, false, true).toString()); // ...so clean up any remaining escaped stuff or comments...
       if(tmp != null && tmp.length() > 0){ // ...and if not null or empty afterwards...
         appendOutput(tmp);
       }
@@ -339,12 +343,11 @@ String cleanComments(String line){
 
 void cleanMultilineComments() throws Exception{
   int depth = 0;
-  for(; getIndex() < getFileLength(); incIndex()){
-    CurrentLineInput = getLine();
-    if(maintainComments){ _output.append("; " + CurrentLineInput); }
-    CurrentInputIndex = 0;
+  for(; getLineIndex() < getFileLength(); incLineIndex()){
+    if(maintainComments){ _output.append("; " + getLine()); }
+    setCharacterIndex(0);
     Token token = getNextToken(false, false);
-    switch(token.String){
+    switch(token.toString()){
       case "/*":
         depth++; // handle nested multiline comments
         continue;
@@ -361,8 +364,8 @@ void cleanMultilineComments() throws Exception{
     }
     
     //println(line + ":" + depth);
-    while(token.nextIndex < CurrentLineInput.length()){ // handle multiline comments that exist on a single line
-      switch(token.String){
+    while(token.hasIndex() && token.getIndex() < getLineLength()){ // handle multiline comments that exist on a single line
+      switch(token.toString()){
         case "/*":
           depth++; // handle nested multiline comments
           break;

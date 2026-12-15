@@ -24,8 +24,8 @@ String parseFunction(String input) throws Exception{
     case "random":
       Token min = tryInt(args[1].Name);
       Token max = tryInt(args[2].Name);
-      if(min.Number == true && max.Number == true){
-        return str(random(min.Integer, max.Integer));
+      if(min.isNumber() && max.isNumber()){
+        return str(random(min.toInteger(), max.toInteger()));
       }else{
         return "\\!{random, min/max has NAN type}";
       }
@@ -33,8 +33,8 @@ String parseFunction(String input) throws Exception{
     case "randomInt":
       min = tryInt(args[1].Name);
       max = tryInt(args[2].Name);
-      if(min.Number == true && max.Number == true){
-        return str((int)random(min.Integer, max.Integer));
+      if(min.isNumber() == true && max.isNumber()){
+        return str((int)random(min.toInteger(), max.toInteger()));
       }else{
         return "\\!{randomInt, min/max has NAN type}";
       }
@@ -42,22 +42,27 @@ String parseFunction(String input) throws Exception{
     case "pow":
       Token base = tryInt(args[1].Name);
       Token exponent = tryInt(args[2].Name);
-      if(base.Number == true && exponent.Number == true){
-        return str(pow(base.Integer, exponent.Integer));
+      if(base.isNumber() && exponent.isNumber()){
+        return str(pow(base.toInteger(), exponent.toInteger()));
       }else{
         return "\\!{pow, base/exponent has NAN type}";
       }
     
     case "goto":
-      setIndex(tryInt(args[1].Name).Integer);
-      return "";
+      Token gotoNum = tryInt(args[1].Name);
+      if(gotoNum.isNumber()){
+        setLineIndex(gotoNum.toInteger());
+        return "";
+      }else{
+        return "\\!{goto, " + args[1].Name + " is not a number!}";
+      }
     
     case "toInt":
       min = tryInt(args[1].Name);
-      if(min.Number == true){
-        return str(min.Integer);
+      if(min.isNumber()){
+        return min.toString();
       }else{
-        return "\\!{toInt, input has NAN type}";
+        return "\\!{toInt, " + args[1].Name + " is not a number!}";
       }
     
     case "uuid":
@@ -71,12 +76,13 @@ String parseFunction(String input) throws Exception{
       //println("parseFunction:arg " + args[1].Name + " == " + CurrentMacroArgs[parseVariables(args[1].Name).Integer].Name);
       //print("parseFunction:arg ");
       //printArray(CurrentMacroArgs);
-      if(parseVariables(args[1].Name, true).Integer < CurrentMacroArgs.length){
+      int argIndex = parseVariables(args[1].Name, true, true).toInteger();
+      if(argIndex >= 0 && argIndex < CurrentMacroArgs.length){
         //println("[" + parseVariables(args[1].Name).Integer + "] = " + CurrentMacroArgs[parseVariables(args[1].Name).Integer].Name);
-        return CurrentMacroArgs[parseVariables(args[1].Name, true).Integer].Name;
+        return CurrentMacroArgs[argIndex].Name;
       }else{
         //println();
-        return "\\!{parseFunction.arg: Index " + parseVariables(args[1].Name, true).Integer + " out of bounds for length " + CurrentMacroArgs.length + "}";
+        return "\\!{parseFunction.arg: Index " + argIndex + " out of bounds for length " + CurrentMacroArgs.length + "}";
       }
     
     //case "args": // get multiple macro args by index using ruby syntax? [1..4,10..8] == [1,2,3,4,10,9,8]
@@ -122,7 +128,7 @@ String parseFunction(String input) throws Exception{
     case "debug":
       print("debug output: ");//printArray(args);
       for(int i = 1; i < args.length; i++){
-        print(parseVariables(args[i].Name, true).String);
+        print(parseVariables(args[i].Name, true, true).toString());
       }
       println();
       return "";
@@ -132,7 +138,7 @@ String parseFunction(String input) throws Exception{
       return "";
     
     case "throw": // throw an exception...
-      throw new Exception("Exception encountered in " + getFile().file + " @ " + getIndex() + ": " + args[1].Name);
+      throw new Exception("Exception encountered in " + getFile().file + " @ " + getLineIndex() + ": " + args[1].Name);
     
     case "backslash": // hacky way of being able to use backslash, 'cause otherwise cleanEscape() just outputs unicode...
       return "\\";
@@ -152,8 +158,8 @@ String parseFunction(String input) throws Exception{
     case "toDecimal":
       //println("<toDecimal>");
       Token tmp = tryInt(args[1].Name);
-      if(tmp.Number){
-        return str(tmp.Integer);
+      if(tmp.isNumber()){
+        return tmp.toString();
       }else{
         return "\\!{parseFunction.toDecimal: " + args[1].Name + " is not a number!}";
       }
@@ -161,8 +167,8 @@ String parseFunction(String input) throws Exception{
     case "toHex":
       //println("<toDecimal>");
       tmp = tryInt(args[1].Name);
-      if(tmp.Number){
-        return "0x" + hex(tmp.Integer,8);
+      if(tmp.isNumber()){
+        return "0x" + hex(tmp.toInteger(),8);
       }else{
         return "\\!{parseFunction.toHex: " + args[1].Name + " is not a number!}";
       }
@@ -202,6 +208,8 @@ String parseStackFunction(String input) throws Exception{
   //VariableReturn[] argsInt = new VariableReturn[args.length];
   //printArray(args);
   String output = "";
+  
+  if(args.length < 2){ return "\\!{parseStackFunction: not enough parameters!"; }
   
   String sName = args[1].Name;
   if(Stacks.size() <= 0){ // no stacks exist
@@ -266,7 +274,7 @@ String parseStackFunction(String input) throws Exception{
             break;
           
           case "pick": // (v1 v2 v3 #2 - v1 v2 v3 v1) [TOS=0, NOS=1, ...]
-            idx = parseVariables(g_POP(sName), true).Integer;
+            idx = parseVariables(g_POP(sName), true, true).toInteger();
             len = g_DEPTH(sName);
             if(len > idx){
               g_PUSH(sName, g_PEEK(sName, idx));
@@ -276,7 +284,7 @@ String parseStackFunction(String input) throws Exception{
             break;
           
           case "pickF": // (v1 v2 v3 [#2] - v1 v2 v3 v1) [TOS=0, NOS=1, ...]
-            idx = parseVariables(args[2].Name, true).Integer;
+            idx = parseVariables(args[2].Name, true, true).toInteger();
             if(len > idx){
               g_PUSH(sName, g_PEEK(sName, idx));
             }else{
@@ -285,7 +293,7 @@ String parseStackFunction(String input) throws Exception{
             break;
           
           case "pickO": // (v1 v2 v3 #2 - v1 v2 v3 [v1]) [TOS=0, NOS=1, ...]
-            idx = parseVariables(g_POP(sName), true).Integer;
+            idx = parseVariables(g_POP(sName), true, true).toInteger();
             len = g_DEPTH(sName);
             if(len > idx){
               output = g_PEEK(sName, idx);
@@ -295,7 +303,7 @@ String parseStackFunction(String input) throws Exception{
             break;
           
           case "pickFO": // (v1 v2 v3 [#2] - v1 v2 v3 [v1]) [TOS=0, NOS=1, ...]
-            idx = parseVariables(args[2].Name, true).Integer;
+            idx = parseVariables(args[2].Name, true, true).toInteger();
             if(len > idx){
               output = g_PEEK(sName, idx);
             }else{
@@ -304,7 +312,7 @@ String parseStackFunction(String input) throws Exception{
             break;
           
           case "pluck": // (v1 v2 v3 #2 - v2 v3 v1) [TOS=0, NOS=1, ...]
-            idx = parseVariables(g_POP(sName), true).Integer;
+            idx = parseVariables(g_POP(sName), true, true).toInteger();
             len = g_DEPTH(sName);
             if(len > idx){
               g_PUSH(sName, g_PLUCK(sName, idx));
@@ -314,7 +322,7 @@ String parseStackFunction(String input) throws Exception{
             break;
           
           case "pluckF": // (v1 v2 v3 [#2] - v2 v3 v1) [TOS=0, NOS=1, ...]
-            idx = parseVariables(args[2].Name, true).Integer;
+            idx = parseVariables(args[2].Name, true, true).toInteger();
             if(len > idx){
               g_PUSH(sName, g_PLUCK(sName, idx));
             }else{
@@ -323,7 +331,7 @@ String parseStackFunction(String input) throws Exception{
             break;
           
           case "pluckO": // (v1 v2 v3 #2 - v2 v3 [v1]) [TOS=0, NOS=1, ...]
-            idx = parseVariables(g_POP(sName), true).Integer;
+            idx = parseVariables(g_POP(sName), true, true).toInteger();
             len = g_DEPTH(sName);
             if(len > idx){
               output = g_PLUCK(sName, idx);
@@ -333,7 +341,7 @@ String parseStackFunction(String input) throws Exception{
             break;
           
           case "pluckFO": // (v1 v2 v3 [#2] - v2 v3 [v1]) [TOS=0, NOS=1, ...]
-            idx = parseVariables(args[2].Name, true).Integer;
+            idx = parseVariables(args[2].Name, true, true).toInteger();
             if(len > idx){
               output = g_PLUCK(sName, idx);
             }else{
@@ -342,7 +350,7 @@ String parseStackFunction(String input) throws Exception{
             break;
           
           case "poke": // (v1 v2 v3 v4 #1 - v1 v4 v3) [TOS=0, NOS=1, ...]
-            idx = parseVariables(g_POP(sName), true).Integer;
+            idx = parseVariables(g_POP(sName), true, true).toInteger();
             len = g_DEPTH(sName);
             if(len > 0){
               tmp1 = g_POP(sName);
@@ -356,7 +364,7 @@ String parseStackFunction(String input) throws Exception{
             break;
           
           case "pokeF": // (v1 v2 v3 [v4 #1] - v1 v4 v3) [TOS=0, NOS=1, ...]
-            idx = parseVariables(args[2].Name, true).Integer;
+            idx = parseVariables(args[2].Name, true, true).toInteger();
             if(len > idx){
               g_POKE(sName, args[3].Name, idx);
             }else{
@@ -521,7 +529,7 @@ String parseStackFunction(String input) throws Exception{
           
           case "1+": // (v1 - v1)
             if(len >= 1){
-              g_POKE(sName, str(parseVariables(g_PEEK(sName), true).Integer + 1), 0);
+              g_POKE(sName, str(parseVariables(g_PEEK(sName), true, true).toInteger() + 1), 0);
             }else{
               output = "\\!{parseStackFunction:1+.underflow, " + sName + "}";
             }
@@ -529,7 +537,7 @@ String parseStackFunction(String input) throws Exception{
           
           case "1-": // (v1 - v1)
             if(len >= 1){
-              g_POKE(sName, str(parseVariables(g_PEEK(sName), true).Integer - 1), 0);
+              g_POKE(sName, str(parseVariables(g_PEEK(sName), true, true).toInteger() - 1), 0);
             }else{
               output = "\\!{parseStackFunction:1-.underflow, " + sName + "}";
             }

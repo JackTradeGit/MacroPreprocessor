@@ -1,5 +1,5 @@
 Token getNextToken(boolean allowEscape, boolean isExpr) throws Exception{
-  logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken: \"" + CurrentLineInput + "\" @ [" + CurrentInputIndex + "]");
+  logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken: \"" + getLine() + "\" @ [" + getCharacterIndex() + "]");
   String token = "";
   int state = 0;
   boolean inString = false;
@@ -7,8 +7,8 @@ Token getNextToken(boolean allowEscape, boolean isExpr) throws Exception{
   boolean inParen = false;
   int parenDepth = 0;
   
-  for(; CurrentInputIndex < CurrentLineInput.length() && state != -1; CurrentInputIndex++){
-    char c = CurrentLineInput.charAt(CurrentInputIndex);
+  for(; getCharacterIndex() < getLineLength() && state != -1; incCharacterIndex()){
+    char c = getLine().charAt(getCharacterIndex());
     switch(state){
       case 0:
         switch(c){
@@ -31,9 +31,9 @@ Token getNextToken(boolean allowEscape, boolean isExpr) throws Exception{
             if(allowEscape == true){
               logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken:0:cleanEscape");
               gotString = true;
-              Token output = cleanEscape(CurrentLineInput, CurrentInputIndex, false);
-              CurrentInputIndex = output.nextIndex;
-              token += output.String;
+              Token output = cleanEscape(getLine(), getCharacterIndex(), false);
+              setCharacterIndex(output.getIndex());
+              token += output.toString();
             }else{
               token += c;
             }
@@ -100,9 +100,9 @@ Token getNextToken(boolean allowEscape, boolean isExpr) throws Exception{
             if(allowEscape == true){
               logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken:1:cleanEscape");
               gotString = true;
-              Token output = cleanEscape(CurrentLineInput, CurrentInputIndex, false);
-              CurrentInputIndex = output.nextIndex;
-              token += output.String;
+              Token output = cleanEscape(getLine(), getCharacterIndex(), false);
+              setCharacterIndex(output.getIndex());
+              token += output.toString();
             }else{
               token += c;
             }
@@ -114,7 +114,7 @@ Token getNextToken(boolean allowEscape, boolean isExpr) throws Exception{
               //state = 0; // what else do we have to handle here?
               state = -1;
               //println("getNextToken:output = \"" + token + "\" @ [" + CurrentInputIndex + "]");
-              logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken:output = \"" + token + "\" @ [" + CurrentInputIndex + "]");
+              logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken:output = \"" + token + "\" @ [" + getCharacterIndex() + "]");
               return new Token(TokenType.Expression, token);
             }else{
               token += c;
@@ -129,13 +129,16 @@ Token getNextToken(boolean allowEscape, boolean isExpr) throws Exception{
     }
   }
   
-  if(CurrentLineInput.length() == 1 && token.equals("")){
-    token = CurrentLineInput;
-    CurrentInputIndex++;
+  if(getLineLength() == 1 && token.equals("")){
+    token = getLine();
+    incCharacterIndex();
   }
   
-  logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken:output = \"" + token + "\" @ [" + CurrentInputIndex + "]");
-  return new Token(token, CurrentInputIndex, false);
+  logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken:output = \"" + token + "\" @ [" + getCharacterIndex() + "]");
+  //return new Token(token, CurrentInputIndex, false);
+  Token output = parseVariables(token, true, allowEscape);
+  output.setIndex(getCharacterIndex());
+  return output;
 }
 
 enum CleanEscapeState{
@@ -286,8 +289,8 @@ Token cleanEscape(String line, int index, boolean runFunction) throws Exception{
               // we may have to make line be global?
             }//else{
               Token output = cleanEscape(line, index, outputEscape); // if we're not stripping escape tokens, then don't do it on recurse
-              index = output.nextIndex;
-              token += output.String;
+              index = output.getIndex();
+              token += output.toString();
             //}
             break;
           
@@ -390,5 +393,7 @@ Token cleanEscape(String line, int index, boolean runFunction) throws Exception{
   
   //VariableReturn out = new VariableReturn(token, index-1, type);
   //println(out.type() + ":" + out + ";" + token);
-  return new Token(token, index-1, false); // token-1 due to increment after use!
+  Token output = new Token(token);
+  output.setIndex(index-1); // token-1 due to increment after use!
+  return output;
 }
