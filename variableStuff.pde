@@ -1,6 +1,7 @@
 enum TokenType{
   Integer,
-  //Float, // might need to be converted to hex format for some assemblers
+  Float, // might need to be converted to hex format for some assemblers
+  Boolean,
   String,
   Char, // to be used for character arithmetic (sbc 'A' - '0')
   Byte, // for db (Define Byte)
@@ -22,7 +23,8 @@ class Token{
   TokenType Type;
   String String;
   int Integer;
-  //float Float;
+  float Float;
+  boolean Boolean;
   char Char;
   boolean Number;
   int nextIndex;
@@ -39,12 +41,19 @@ class Token{
     Type = TokenType.Integer;
   }
   
-  //Token(String s, float f){
-  //  String = s;
-  //  Float = f;
-  //  Number = true;
-  //  Type = TokenType.Float;
-  //}
+  Token(String s, float f){
+    String = s;
+    Float = f;
+    Number = true;
+    Type = TokenType.Float;
+  }
+  
+  Token(String s, boolean b){
+    String = s;
+    Boolean = b;
+    Number = false;
+    Type = TokenType.Boolean;
+  }
   
   Token(String s, int i, boolean n){
     String = s;
@@ -57,12 +66,12 @@ class Token{
     Type = n ? TokenType.Integer : TokenType.String;
   }
   
-  Token(String s, TokenType t){
+  Token(TokenType t, String s){
     String = s;
     Type = t;
   }
   
-  Token(String s, int n, TokenType t){
+  Token(TokenType t, String s, int n){
     String = s;
     nextIndex = n;
     Type = t;
@@ -173,9 +182,19 @@ class Token{
     //}
   }
   
+  int toInteger(){
+    switch(Type){
+      case Integer: return Integer;
+      case Float: return (int)Float;
+      default: return 0;
+    }
+  }
+  
   String toString(){
     switch(Type){
       case Integer: return str(Integer);
+      case Float: return str(Float);
+      case Boolean: return str(Boolean);
       case Argument:
       case Variable:
       case Function:
@@ -212,42 +231,36 @@ void parseLet(String variable, String action, Token secondToken) throws Exceptio
   Token secondVar;
   if(secondToken.Type == TokenType.Expression){
     Expression expr = Compile.expression(stripStr(secondToken.String), false); // get expression to eval
-    Answer answer = expr.eval().answer(); // then eval it and grab answer
-    Object dumb = answer.value; // this is dumb, but also the only way to dynamically check what type the answer is?
-    if(dumb instanceof Boolean){
-      secondVar = new Token(answer.toBoolean() ? "true" : "false");
-    }else if(dumb instanceof Integer || dumb instanceof Float || dumb instanceof Double || dumb instanceof Long){
-      int result = answer.toInteger();
-      secondVar = new Token(str(result), result);
-    }else{
+    secondVar = answerToStr("parseLet", "secondToken", expr.eval().answer()); // then eval it and grab answer
+    if(secondVar.Type == TokenType.Error){
       appendOutput("\\!{parseLet: (" + variable + " " + action + " \"" + secondToken + "\") is of unknown type!}");
       return;
     }
   }else{
-    secondVar = parseVariables(secondToken.String, true);
+    secondVar = parseVariables(secondToken.toString(), true);
   }
   logVerbose(Log.Minimum, Log.Function, Log.Console, "parseLet: [" + variable + "](" + firstVar + ") " + action + " [" + secondToken + "](" + secondVar + ")");
   
   if(firstVar.Number && secondVar.Number){
-    updateVariable(variable, str(parseLet(firstVar.Integer, action, secondVar.Integer)));
+    updateVariable(variable, str(parseLet(firstVar.toInteger(), action, secondVar.toInteger())));
     //updateVariable(variable, firstVar.updateNumber(action, secondVar).getNumber());
   }else{
     switch(action){
       case "+=":
-        if(_Vars.hasKey(variable)){ updateVariable(variable, _Vars.get(variable) + secondVar.String); }
-        else{ updateVariable(variable, secondVar.String); }
+        if(_Vars.hasKey(variable)){ updateVariable(variable, _Vars.get(variable) + secondVar.toString()); }
+        else{ updateVariable(variable, secondVar.toString()); }
         break;
       
       case "-=":
-        if(_Vars.hasKey(variable)){ updateVariable(variable, _Vars.get(variable).replace(secondVar.String, "")); }
+        if(_Vars.hasKey(variable)){ updateVariable(variable, _Vars.get(variable).replace(secondVar.toString(), "")); }
         break;
       
       case "=":
         // println(".let " + variable + " = " + secondVar.String);
         if(secondToken.Type == TokenType.Expression){
-          updateVariable(variable, secondVar.String);
+          updateVariable(variable, secondVar.toString());
         }else{
-          updateVariable(variable, parseVariables(secondToken.String, false).String);
+          updateVariable(variable, parseVariables(secondToken.toString(), false).toString());
         }
         break;
     }

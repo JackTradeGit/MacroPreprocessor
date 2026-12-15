@@ -91,29 +91,29 @@ String checkBoolean(MacroArg a, MacroArg b, checkBooleanAction action){
   return output ? "true" : "false";
 }
 
-String answerToStrType(String func, String type, Answer answer){
+Token answerToStrType(String func, String type, Answer answer){
   switch(type.toLowerCase()){
     case "boolean":
     case "bool":
-      return str(answer.toBoolean()); // return a boolean
+      return new Token("answer", answer.toBoolean()); // return a boolean
     case "integer":
     case "int":
-      return str(answer.toInteger()); // return an int
+      return new Token("answer", answer.toInteger()); // return an int
     case "float":
-      return str(answer.toFloat()); // return a float
+      return new Token("answer", answer.toFloat()); // return a float
     default:
-      return "\\!{answerToStrType." + func + ": unknown return type \"" + type + "\"}";
+      return new Token(TokenType.Error, "\\!{answerToStrType." + func + ": unknown return type \"" + type + "\"}");
   }
 }
 
-String answerToStr(String func, String name, Answer answer){
+Token answerToStr(String func, String name, Answer answer){
   Object dumb = answer.value; // this is dumb, but also the only way to dynamically check what type the answer is?
   if(dumb instanceof Boolean){
-    return str(answer.toBoolean());
+    return new Token("answer", answer.toBoolean());
   }else if(dumb instanceof Integer || dumb instanceof Float || dumb instanceof Double || dumb instanceof Long){
-    return str(answer.toInteger());
+    return new Token("answer", answer.toInteger());
   }else{
-    return "\\!{answerToStr." + func + ": " + name + " is of unknown type! (" + answer.getClass().getSimpleName() + ")}";
+    return new Token(TokenType.Error, "\\!{answerToStr." + func + ": " + name + " is of unknown type! (" + answer.getClass().getSimpleName() + ")}");
   }
 }
 

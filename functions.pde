@@ -174,18 +174,18 @@ String parseFunction(String input) throws Exception{
       Algorithm algo = Compile.algorithm(stripStr(args[1].Name), false); // get algorithm to eval
       Answer answer = algo.eval().answer(args[2].Name); // then eval it and grab answer
       if(args.length == 4){
-        return answerToStrType("expr", args[3].Name, answer); // return an answer of a known type
+        return answerToStrType("expr", args[3].Name, answer).toString(); // return an answer of a known type
       }else{
-        return answerToStr("expr", "result", answer); // attempt to automatically find type
+        return answerToStr("expr", "result", answer).toString(); // attempt to automatically find type
       }
     
     case "expr": // \#{expr, "10 * 2.5"}
       Expression expr = Compile.expression(stripStr(args[1].Name), false); // get expression to eval
       answer = expr.eval().answer(); // then eval it and grab answer
       if(args.length == 3){
-        return answerToStrType("expr", args[2].Name, answer); // return an answer of a known type
+        return answerToStrType("expr", args[2].Name, answer).toString(); // return an answer of a known type
       }else{
-        return answerToStr("expr", "result", answer); // attempt to automatically find type
+        return answerToStr("expr", "result", answer).toString(); // attempt to automatically find type
       }
   }
   

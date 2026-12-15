@@ -115,7 +115,7 @@ Token getNextToken(boolean allowEscape, boolean isExpr) throws Exception{
               state = -1;
               //println("getNextToken:output = \"" + token + "\" @ [" + CurrentInputIndex + "]");
               logVerbose(Log.Minimum, Log.Function, Log.Console, "getNextToken:output = \"" + token + "\" @ [" + CurrentInputIndex + "]");
-              return new Token(token, TokenType.Expression);
+              return new Token(TokenType.Expression, token);
             }else{
               token += c;
             }
