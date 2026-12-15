@@ -26,8 +26,6 @@ void processInput(int depth_, ParseState state_, boolean preIncLine) throws Exce
         if(maintainComments){ _output.append(getLine()); }
         popFileIfLastLine();
         continue;
-      }else if(TokString.equals(".once")){ // skip .once lines
-        continue;
       }
     }
     boolean skip = true;
@@ -38,6 +36,7 @@ void processInput(int depth_, ParseState state_, boolean preIncLine) throws Exce
         switch(TokString){
           case ".include": checkIncludeFile(); break; // include a file and parse its contents
           case ".import": checkImportFile(); break; // import a file but ignore its contents
+          case ".once": setupFileOnce(); break; // let this file only be .included once
           case ".if": doIf(depth_); break;
           case ".let": parseLet(); break; // let/set? - set a variable that can be modified
           case ".equ": break; // equate - create a constant that can't be modified, outputs error if .let/.set/.equ afterwards
@@ -54,6 +53,7 @@ void processInput(int depth_, ParseState state_, boolean preIncLine) throws Exce
         switch(TokString){
           case ".include": checkIncludeFile(); break;
           case ".import": checkImportFile(); break;
+          case ".once": setupFileOnce(); break;
           case ".if": doIf(depth_); break;
           case ".else": case ".elseif": state = ParseState.If_Skip; break;
           case ".endif": return;
@@ -100,6 +100,7 @@ void processInput(int depth_, ParseState state_, boolean preIncLine) throws Exce
         switch(TokString){
           case ".include": checkIncludeFile(); break;
           case ".import": checkImportFile(); break;
+          case ".once": setupFileOnce(); break;
           case ".if": doIf(depth_); break;
           case ".let": parseLet(); break;
           case ".macro": buildMacro(); break;
@@ -136,6 +137,7 @@ void processInput(int depth_, ParseState state_, boolean preIncLine) throws Exce
         switch(TokString){
           case ".include": checkIncludeFile(); break;
           case ".import": checkImportFile(); break;
+          case ".once": setupFileOnce(); break;
           case ".if": doIf(depth_); break;
           case ".let": parseLet(); break;
           case ".macro": buildMacro(); break;

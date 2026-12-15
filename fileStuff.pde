@@ -34,7 +34,7 @@ class PathReturn{ // "../../path/to/file/code.asm"
   String getPath(){
     String output = "";
     for(int i = 0; i < PathArray.length; i++){
-      output += PathArray[i] + "\\";
+      output += PathArray[i] + (filePathSlashDir ? "/" : "\\");
     }
     return output;
   }
@@ -65,6 +65,10 @@ class PathReturn{ // "../../path/to/file/code.asm"
   }
 }
 
+// thought about running two passes over a file, one to tokenize the whole thing, and one to actually parse it...
+//   however, the vast majority of a file only needs to be parsed once (macros and goto notwithstanding of course...)
+//   and so, any benifit to parsing speed is out-weighed by the need to do two passes on the files...
+//   and saving a preparsed macro only means needing a second path through the code to handle it, compared to simply retokenizing it each time...
 class FileHolder{
   PathReturn file;
   String[] contents;
@@ -241,7 +245,12 @@ File[] getFiles(File folder_, boolean sortDate_){
 }
 
 void checkIncludeFile() throws Exception{
-  getNewFile(getFile().file, getNextToken(true, false).toString());
+  String name = getNextToken(true, false).toString();
+  PathReturn test = new PathReturn();
+  test.setPath(getFile().file, splitFilepath(name.replace("\"", "")));
+  if(onlyOnceFiles.hasValue(test.toString())){ return; } // if file was already added to processedFiles, then don't include it again
+  
+  getNewFile(getFile().file, name);
 }
 
 void checkImportFile() throws Exception{
@@ -252,6 +261,10 @@ void checkImportFile() throws Exception{
       appendOutput(getLine());
     }
   }
+}
+
+void setupFileOnce(){
+  onlyOnceFiles.append(CurrentWorker.File.file.toString());
 }
 
 boolean getNewFile(PathReturn base, String line) throws Exception{
@@ -266,15 +279,6 @@ boolean getNewFile(PathReturn base, PathReturn file){
   else{ CurrentWorker = new Worker(); }
   //println(CurrentWorker.LineIndex);
   CurrentWorker.loadFile(base, file);
-  if(CurrentWorker.getLine(0).equals(".once")){ // TODO: figure out how to make this not have to be on first line...
-    //println("File had .once as first line!");
-    //println("File is: " + CurrentWorker.File.file.toString());
-    if(processedFiles.hasValue(CurrentWorker.File.file.toString())){
-      //println("And it was already in the queue!");
-      CurrentWorker = new Worker(popWorker());
-      return false;
-    }
-  }
   processedFiles.append(CurrentWorker.File.file.toString());
   pushTmpVars();
   return true;

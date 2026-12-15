@@ -10,7 +10,7 @@ import drop.*; // used for file/folder drag and drop
 
 StringList _output;
 String _outputFile;
-String _baseIncludePath; // used to set the base path for includes, absolute/relative includes can still be used too
+PathReturn _baseIncludePath; // used to set the base path for includes, absolute/relative includes can still be used too
 boolean _exit = false;
 boolean _run = false;
 StringDict _Vars; // variables that can be changed
@@ -22,6 +22,7 @@ HashMap<String, Struct> Structs; // hashmap of user defined structs
 HashMap<String, Enum> Enums; // hashmap of user defined enums
 
 StringList processedFiles;
+StringList onlyOnceFiles;
 boolean forceTest = false;
 
 // How many changes, and how much effort, would it be to change _Vars, Stacks, and the other bits, to use Token's?
@@ -35,6 +36,9 @@ boolean ignoreMacroRecreate = false; // will an overwritten macro output a warni
 boolean outputBinaryFile = false; // Do we use saveStrings() or spit out a binary file?
 boolean hexNotUnicode = false; // do we output 0x??, or \\u{??} for escaped value?
 boolean asmMultipleSplit = false; // do we interpret "\ " as a need to newline multiple ASM? I.E. rhi \ pla \ ply \ plx \ txi \ tyx \ tay
+boolean filePathSlashDir = true; // are file path slashes \ (false) or / (true)
+PathReturn strictPathTraversal; // .include and .import can't traverse to directories higher than this, can only be set once!
+boolean strictPathTraversalSet = false; // when set to true, stops further setting of __strictPathTraversal
 
 // integer directive variables
 int hyperVerboseOutput = 0; // will all the println's in the universe be printed? (-1 = all, 0 = none)
@@ -69,8 +73,8 @@ SDrop drop;
 
 String _program_name = "Macro Preprocessor";
 String _version_major = "5";
-String _version_minor = "11";
-String _version_patch = "1";
+String _version_minor = "12";
+String _version_patch;// = "1";
 String _version_preRelease; // = "1"
 String[] _version = {_version_major, _version_minor, _version_patch, _version_preRelease};
 String _VERSION = buildVersion(_version);
@@ -79,7 +83,6 @@ void setup(){
   println("sketchPath() = " + sketchPath());
   
   initCore();
-  initBuiltinVars(false);
   
   boolean showHelp = false;
   
@@ -106,6 +109,12 @@ void setup(){
             _exit = true;
             _run = false;
           }
+          break;
+        
+        case "--basePath":
+          arg = args[++i]; // get base directory of current folder
+          _baseIncludePath = splitFilepath(arg.replace("\"", ""));
+          println(": " + arg);
           break;
         
         //case "--output": // set output directory for generated files
@@ -195,7 +204,12 @@ void setup(){
           break;
         
         default:
-          println(" = unknown arg!");
+          if(arg.contains("--") && i+1 < args.length){
+            arg = args[++i];
+            println(" " + arg + " = unknown arg!");
+          }else{
+            println(" = unknown arg!");
+          }
           showHelp = true;
           _exit = true;
           _run = false;
@@ -262,7 +276,6 @@ void startProcess(boolean addHeader){
   
   print("Stacks: "); printArray(Stacks);
   print("Variables: "); printArray(_Vars);
-  println("Output file: " + _outputFile);
   
   if(!outputBinaryFile){
     saveStrings(_outputFile, _output.toArray());
@@ -286,7 +299,11 @@ void startProcess(boolean addHeader){
   
   print("Total Macros: " + Macros.size());printArray(Macros);
   println("Total Macro Args Pushed: " + MacroArgsStack.size()); // should be 0 when done
+  println("Base Path was: " + _baseIncludePath.toString());
+  if(strictPathTraversalSet){ println("Strict Path was: " + strictPathTraversal.toString()); }
+  print("Files processed: ");printArray(processedFiles);
   
+  println("Output file: " + _outputFile);
   println("program ran for: " + (millis() - time) + " millis.");
 }
 
@@ -433,6 +450,7 @@ void initCore(){
   Stacks = new HashMap<String, StringList>(); // hashmap of data stacks for use in complex preprocessing
   
   processedFiles = new StringList();
+  onlyOnceFiles = new StringList();
   
   _switch_Args = new StringList(); // stack for switch arguments
   _while_Args = new ArrayList<String[]>(); // stack for while loop arguments
@@ -457,6 +475,10 @@ void initBuiltinVars(boolean overwrite){
   createVariable("__outputBinaryFile", "false", overwrite);
   createVariable("__hexNotUnicode", "false", overwrite);
   createVariable("__asmMultipleSplit", "false", overwrite);
+  createVariable("__filePathSlashDir", "true", overwrite);
+  createVariable("__baseIncludePath", _baseIncludePath.toString(), overwrite);
+  createVariable("__strictPathTraversal", _baseIncludePath.toString(), overwrite);
+  strictPathTraversalSet = false;
   
   // integer directive variables
   createVariable("__hyperVerboseOutput", "0", overwrite);

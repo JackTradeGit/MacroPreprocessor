@@ -326,6 +326,15 @@ void updateVariable(String var_, String value_){
     value_ = stripStr(value_); // strip leading and trailing "
     switch(var_){
       //case "__ext_db": ext_db = value_; break;
+      case "__baseIncludePath": // can't be set by code, only by command line arg!
+        break; // still have to eat the attempt to set, lest the actual value get munged...
+      
+      case "__strictPathTraversal":
+        if(!strictPathTraversalSet){
+          strictPathTraversal = splitFilepath(value_.replace("\"", ""));
+          strictPathTraversalSet = true;
+        }
+        break;
       
       default:
         boolean valueBool = false;
@@ -356,6 +365,7 @@ void updateVariable(String var_, String value_){
           case "__outputBinaryFile": outputBinaryFile = valueBool; break;
           case "__hexNotUnicode": hexNotUnicode = valueBool; break;
           case "__asmMultipleSplit": asmMultipleSplit = valueBool; break;
+          case "__filePathSlashDir": filePathSlashDir = valueBool; break;
         }
         break;
     }
